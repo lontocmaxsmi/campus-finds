@@ -222,7 +222,7 @@
         verifyButton.disabled = !csrfToken;
         resendButton.disabled = !csrfToken;
         if (session.user) {
-          window.location.replace(session.user.role === "admin" ? "admin-dashboard.php" : "student-overview.php");
+          window.location.replace(["admin", "super_admin"].includes(session.user.role) ? "admin-dashboard.php" : "student-overview.php");
         }
       })
       .catch((error) => {

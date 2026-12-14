@@ -100,13 +100,13 @@ try {
 
 Keep both values in the hosting provider's private environment settings on a deployed site. Never put them in browser code or commit them to source control. Gmail SMTP uses a secure STARTTLS connection on port 587.
 
-## Create the first School Admin
+## Bootstrap the first Super Admin
 
-Create an Admin account from PowerShell. The password prompt below is masked and the password is not written into the command itself:
+Create the initial Super Admin account from PowerShell. The password prompt below is masked and the password is not written into the command itself:
 
 ```powershell
-$env:CAMPUS_ADMIN_EMAIL = Read-Host 'School Admin CvSU email'
-$securePassword = Read-Host 'School Admin password (12+ characters)' -AsSecureString
+$env:CAMPUS_ADMIN_EMAIL = Read-Host 'Initial Super Admin CvSU email'
+$securePassword = Read-Host 'Super Admin password (12+ characters)' -AsSecureString
 $passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
 try {
   $env:CAMPUS_ADMIN_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPointer)
@@ -118,13 +118,13 @@ try {
 }
 ```
 
-Run this once for each authorized administrator. The script runs only in the command line, requires a `@cvsu.edu.ph` email and a 12-character minimum password, and will not overwrite an existing account. On a hosted server, run it through the provider's secure shell/CLI and configure the database environment variables first.
+Run this once to bootstrap the first **Super Admin** account. If the email already belongs to a School Admin, the script promotes that account without changing its password; otherwise it creates a new Super Admin and uses the supplied password. It refuses to promote a student or staff account, or to run after a Super Admin already exists. On a hosted server, run it through the provider's secure shell/CLI and configure the database environment variables first. After logging in, the Super Admin can create School Admin accounts from **Admin accounts**; regular School Admins cannot create administrators or change account roles.
 
-Students and staff can create accounts at `register.html` using their CvSU email, choose the **Student** or **Staff** role, and log in at `index.html`. Both roles use the same campus member portal. Successful logins are routed by the database role. Student and staff pages are protected by server-side member-role checks, while School Admin pages remain restricted to admins. Admins cannot change their own role or demote the last School Admin.
+Students and staff can create accounts at `register.html` using their CvSU email, choose the **Student** or **Staff** role, and log in at `index.html`. Both roles use the same campus member portal. Successful logins are routed by the database role. Student and staff pages are protected by server-side member-role checks, while administration pages require an Admin or Super Admin account. Super Admins can view separate Admin and Super Admin activity logs, including administrator sign-ins, account changes, report reviews, custody updates, and claim decisions.
 
 ## Optional local demo accounts
 
-For local demonstrations only, run `& 'C:\xampp\php\php.exe' '.\seed-demo-accounts.php'` from the project folder. This creates one Student and one School Admin using strong randomly generated passwords, stores only password hashes, and displays the credentials once in the terminal. It refuses to overwrite an existing demo account. Do not use demo accounts on a public deployment.
+For local demonstrations only, run `& 'C:\xampp\php\php.exe' '.\seed-demo-accounts.php'` from the project folder. This creates one Student and one Super Admin using strong randomly generated passwords, stores only password hashes, and displays the credentials once in the terminal. It refuses to overwrite an existing demo account. Do not use demo accounts on a public deployment.
 
 ## Lost-and-found workflow
 
@@ -174,6 +174,6 @@ The local server command above is not suitable for a public website. Public depl
 2. Configure the `CAMPUS_FINDS_DB_*` variables in the hosting provider's private environment settings. Use a strong database password; do not commit credentials to source control.
 3. Set `CAMPUS_FINDS_DB_CREATE` to `0` unless the database user is intentionally allowed to create databases.
 4. Use the provider's production PHP server and enable HTTPS. Do not expose the development server to the internet.
-5. Create authorized School Admin accounts, avoid demo accounts, and arrange private, regular database backups.
+5. Bootstrap the Super Admin, create authorized School Admin accounts through the dashboard, avoid demo accounts, and arrange private, regular database backups.
 
 Choose the hosting provider before following its deployment-specific steps; domain setup and environment-variable configuration vary by provider.

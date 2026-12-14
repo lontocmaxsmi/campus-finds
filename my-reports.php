@@ -78,6 +78,11 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
     let activeFilter = "all";
     let loadingClaims = false;
 
+    const submittedTracking = new URLSearchParams(window.location.search).get("tracking");
+    if (submittedTracking) {
+      message.textContent = `Report submitted successfully. Your tracking number is ${submittedTracking}.`;
+    }
+
     const claimStatusLabels = {
       pending: "Waiting",
       processing: "Verified",
@@ -128,6 +133,8 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
       const itemDate = new Date(`${report.incident_date}T12:00:00`).toLocaleDateString();
       const itemTime = report.incident_time ? ` · ${String(report.incident_time).slice(0, 5)}` : "";
       subtitle.textContent = `${report.item_type === "found" ? "Found" : "Lost"} · ${report.location} · ${itemDate}${itemTime}`;
+      const tracking = document.createElement("p");
+      tracking.textContent = `Tracking number: ${report.tracking_number || "Pending"}`;
       const submitted = document.createElement("p");
       submitted.textContent = `Submitted ${formatClaimTimestamp(report.created_at)}`;
       const footer = document.createElement("div");
@@ -148,7 +155,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
         footer.append(claimBadge);
       }
       footer.append(viewLink);
-      content.append(title, subtitle, submitted, footer);
+      content.append(title, subtitle, submitted, tracking, footer);
       card.append(content);
       reportList.append(card);
     }

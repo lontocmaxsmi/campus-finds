@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'app.php';
 $user = campus_require_page_roles(['student', 'staff', 'admin']);
-$isAdmin = $user['role'] === 'admin';
+$isAdmin = in_array($user['role'], ['admin', 'super_admin'], true);
 $csrfToken = campus_csrf_token();
 $itemId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
 if ($isAdmin) {
@@ -33,6 +33,7 @@ if ($isAdmin) {
             <div id="item-detail-info">
               <div class="item-detail-labels"><span class="status-pill" id="item-type"></span><span class="item-category" id="item-category"></span></div>
               <h1 id="item-title"></h1>
+              <p class="item-detail-meta" id="item-tracking"></p>
               <p class="item-detail-meta" id="item-date"></p>
               <p class="item-detail-meta" id="item-location"></p>
               <div class="item-detail-description" id="item-description"></div>
@@ -110,6 +111,7 @@ if ($isAdmin) {
         type.classList.add(item.item_type);
         document.querySelector("#item-category").textContent = item.category;
         document.querySelector("#item-title").textContent = item.title;
+        document.querySelector("#item-tracking").textContent = `Tracking number: ${item.tracking_number || "Unavailable"}`;
         const location = document.querySelector("#item-location");
         location.hidden = hideFoundDetails;
         const timeLabel = item.incident_time
