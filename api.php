@@ -56,13 +56,13 @@ try {
         }
         if ($query !== '') {
             $searchFields = '(i.title LIKE :query OR i.category LIKE :query OR i.description LIKE :query OR i.location LIKE :query)';
-            $filters[] = $viewer['role'] === 'admin'
+            $filters[] = in_array($viewer['role'], ['admin', 'super_admin'], true)
                 ? $searchFields
                 : "(i.item_type = 'lost' AND {$searchFields})";
             $parameters['query'] = '%' . $query . '%';
         }
         $statement = campus_db()->prepare(
-            'SELECT i.id, i.item_type, i.title, i.category, i.description, i.location, i.incident_date, i.incident_time,
+            'SELECT i.id, i.tracking_number, i.item_type, i.title, i.category, i.description, i.location, i.incident_date, i.incident_time,
                     i.status, i.created_at, u.first_name AS reporter_first_name, u.last_name AS reporter_last_name,
                     EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id) AS has_image,
                     (SELECT GROUP_CONCAT(im.image_id ORDER BY im.image_id ASC)
@@ -76,11 +76,11 @@ try {
         );
         $statement->execute($parameters);
         $items = $statement->fetchAll();
-        if ($viewer['role'] !== 'admin') {
+        if (!in_array($viewer['role'], ['admin', 'super_admin'], true)) {
             foreach ($items as $index => $item) {
                 if ($item['item_type'] === 'found') {
                     $items[$index] = array_intersect_key($item, array_flip([
-                        'id', 'item_type', 'title', 'category', 'description', 'incident_date', 'incident_time',
+                        'id', 'tracking_number', 'item_type', 'title', 'category', 'description', 'incident_date', 'incident_time',
                         'status', 'created_at', 'reporter_first_name', 'reporter_last_name',
                         'has_image', 'image_ids', 'pending_claims', 'is_claimed',
                     ]));
@@ -135,7 +135,7 @@ try {
             campus_json(['error' => 'Choose a valid item.'], 422);
         }
         $statement = campus_db()->prepare(
-            'SELECT i.id, i.item_type, i.title, i.category, i.description, i.location, i.incident_date, i.incident_time,
+            'SELECT i.id, i.tracking_number, i.item_type, i.title, i.category, i.description, i.location, i.incident_date, i.incident_time,
                     i.received_by, i.surrendered_by,
                     i.status, i.created_at, u.first_name AS reporter_first_name, u.last_name AS reporter_last_name,
                     i.reporter_id = :viewer_owner AS is_mine,
@@ -158,7 +158,7 @@ try {
             'id' => $id,
             'owner_id' => $viewer['id'],
             'claim_owner' => $viewer['id'],
-            'viewer_is_admin' => $viewer['role'] === 'admin' ? 1 : 0,
+            'viewer_is_admin' => in_array($viewer['role'], ['admin', 'super_admin'], true) ? 1 : 0,
         ]);
         $item = $statement->fetch();
         if (!$item) {
@@ -170,7 +170,7 @@ try {
             && in_array($viewer['role'], ['student', 'staff'], true)
             && !$isMine
             && $item['my_claim_status'] === null;
-        if ($item['item_type'] === 'found' && $viewer['role'] !== 'admin') {
+        if ($item['item_type'] === 'found' && !in_array($viewer['role'], ['admin', 'super_admin'], true)) {
             $item = array_intersect_key($item, array_flip([
                 'id', 'item_type', 'title', 'category', 'status', 'is_mine',
                 'has_image', 'image_ids', 'pending_claims', 'my_claim_status', 'can_claim',
@@ -183,7 +183,7 @@ try {
         $user = campus_require_api_role('student');
         $database = campus_db();
         $reports = $database->prepare(
-            'SELECT i.id, i.item_type, i.title, i.category, i.location, i.incident_date, i.incident_time, i.status, i.created_at,
+            'SELECT i.id, i.tracking_number, i.item_type, i.title, i.category, i.location, i.incident_date, i.incident_time, i.status, i.created_at,
                     EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id) AS has_image,
                     CASE WHEN i.item_type = \'found\' AND (
                         i.status = \'resolved\' OR EXISTS (
@@ -294,7 +294,7 @@ if ($method === 'GET' && $action === 'image') {
         || (
             !in_array($image['status'], ['published', 'resolved'], true)
             && (int) $image['reporter_id'] !== (int) $viewer['id']
-            && $viewer['role'] !== 'admin'
+            && !in_array($viewer['role'], ['admin', 'super_admin'], true)
         )
     ) {
         campus_json(['error' => 'This item image is unavailable.'], 404);
@@ -324,7 +324,13 @@ if ($method === 'GET' && $action === 'image') {
         );
         $statement->execute(['claim_id' => $claimId]);
         $image = $statement->fetch();
-        if (!$image || ($viewer['role'] !== 'admin' && (int) $image['claimant_id'] !== (int) $viewer['id'])) {
+        if (
+            !$image
+            || (
+                !in_array($viewer['role'], ['admin', 'super_admin'], true)
+                && (int) $image['claimant_id'] !== (int) $viewer['id']
+            )
+        ) {
             campus_json(['error' => 'This claim image is unavailable.'], 404);
         }
         header('Content-Type: ' . $image['mime_type']);
@@ -432,7 +438,7 @@ if ($method === 'GET' && $action === 'image') {
         $counts = $database->query(
             "SELECT role, COUNT(*) AS total FROM users GROUP BY role"
         )->fetchAll();
-        $summary = ['student' => 0, 'staff' => 0, 'admin' => 0];
+        $summary = ['student' => 0, 'staff' => 0, 'admin' => 0, 'super_admin' => 0];
         foreach ($counts as $count) {
             $summary[$count['role']] = (int) $count['total'];
         }
@@ -459,7 +465,7 @@ if ($method === 'GET' && $action === 'image') {
     if ($method === 'GET' && $action === 'admin-items') {
         campus_require_api_role('admin');
         $items = campus_db()->query(
-            'SELECT i.id, i.item_type, i.title, i.category, i.description, i.location, i.incident_date, i.incident_time,
+            'SELECT i.id, i.tracking_number, i.item_type, i.title, i.category, i.description, i.location, i.incident_date, i.incident_time,
                     i.status, i.created_at, u.first_name AS reporter_first_name, u.last_name AS reporter_last_name,
                     u.student_number, u.email AS reporter_email,
                     EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id) AS has_image
@@ -525,6 +531,27 @@ if ($method === 'GET' && $action === 'image') {
         campus_json(['history' => $history]);
     }
 
+    if ($method === 'GET' && $action === 'admin-activity') {
+        campus_require_api_role('super_admin');
+        $role = $_GET['role'] ?? 'all';
+        if (!in_array($role, ['all', 'admin', 'super_admin'], true)) {
+            campus_json(['error' => 'Choose a valid administrator activity filter.'], 422);
+        }
+        $statement = campus_db()->prepare(
+            'SELECT a.id, a.actor_role, a.event_type, a.details, a.created_at,
+                    actor.first_name AS actor_first_name, actor.last_name AS actor_last_name,
+                    target.first_name AS target_first_name, target.last_name AS target_last_name
+             FROM admin_activity a
+             LEFT JOIN users actor ON actor.id = a.actor_id
+             LEFT JOIN users target ON target.id = a.target_user_id
+             WHERE (:role = \'all\' OR a.actor_role = :role_filter)
+             ORDER BY a.created_at DESC, a.id DESC
+             LIMIT 500'
+        );
+        $statement->execute(['role' => $role, 'role_filter' => $role]);
+        campus_json(['activity' => $statement->fetchAll()]);
+    }
+
     if ($method === 'GET' && $action === 'admin-claims') {
         campus_require_api_role('admin');
         $claims = campus_db()->query(
@@ -549,6 +576,10 @@ if ($method === 'GET' && $action === 'image') {
 
     campus_require_csrf();
     if ($action === 'logout') {
+        $user = campus_current_user();
+        if ($user && in_array($user['role'], ['admin', 'super_admin'], true)) {
+            campus_record_admin_activity(campus_db(), $user, 'logout', 'Administrator logged out.');
+        }
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
@@ -810,6 +841,8 @@ if ($method === 'GET' && $action === 'image') {
         if (in_array($user['role'], ['student', 'staff'], true)) {
             $loginHistory = campus_db()->prepare('INSERT INTO login_history (user_id) VALUES (:user_id)');
             $loginHistory->execute(['user_id' => $user['id']]);
+        } elseif (in_array($user['role'], ['admin', 'super_admin'], true)) {
+            campus_record_admin_activity(campus_db(), $user, 'login', 'Administrator logged in.');
         }
         campus_json([
             'user' => campus_public_user($user),
@@ -850,6 +883,7 @@ if ($method === 'GET' && $action === 'image') {
         }
 
         $profile = [
+            'role' => strtolower(trim(campus_input_text($input, 'role'))),
             'first_name' => trim(campus_input_text($input, 'firstName')),
             'last_name' => trim(campus_input_text($input, 'lastName')),
             'student_number' => trim(campus_input_text($input, 'studentNumber')),
@@ -860,12 +894,13 @@ if ($method === 'GET' && $action === 'image') {
 
         if (
             in_array('', $profile, true) ||
+            !in_array($profile['role'], ['student', 'staff'], true) ||
             !filter_var($profile['email'], FILTER_VALIDATE_EMAIL) ||
             !str_ends_with($profile['email'], '@cvsu.edu.ph') ||
             strlen($password) < 8 ||
             strlen($password) > 72
         ) {
-            campus_json(['error' => 'Enter valid student details and a password between 8 and 72 characters.'], 422);
+            campus_json(['error' => 'Choose Student or Staff and enter valid account details with a password between 8 and 72 characters.'], 422);
         }
 
         $database = campus_db();
@@ -896,21 +931,21 @@ if ($method === 'GET' && $action === 'image') {
         ];
         $saveRegistrationSql = campus_db_driver() === 'pgsql'
             ? "INSERT INTO pending_registrations
-                (email, first_name, last_name, student_number, program, password_hash, code_hash, expires_at, requested_at, attempts)
+                (email, role, first_name, last_name, student_number, program, password_hash, code_hash, expires_at, requested_at, attempts)
              VALUES
-                (:email, :first_name, :last_name, :student_number, :program, :password_hash, :code_hash,
+                (:email, :role, :first_name, :last_name, :student_number, :program, :password_hash, :code_hash,
                  CURRENT_TIMESTAMP + INTERVAL '10 minutes', CURRENT_TIMESTAMP, 0)
              ON CONFLICT (email) DO UPDATE SET first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
-                 student_number = EXCLUDED.student_number, program = EXCLUDED.program,
+                  role = EXCLUDED.role, student_number = EXCLUDED.student_number, program = EXCLUDED.program,
                  password_hash = EXCLUDED.password_hash, code_hash = EXCLUDED.code_hash,
                  expires_at = EXCLUDED.expires_at, requested_at = EXCLUDED.requested_at, attempts = 0"
             : 'INSERT INTO pending_registrations
-                (email, first_name, last_name, student_number, program, password_hash, code_hash, expires_at, requested_at, attempts)
+                (email, role, first_name, last_name, student_number, program, password_hash, code_hash, expires_at, requested_at, attempts)
              VALUES
-                (:email, :first_name, :last_name, :student_number, :program, :password_hash, :code_hash,
+                (:email, :role, :first_name, :last_name, :student_number, :program, :password_hash, :code_hash,
                  DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 10 MINUTE), CURRENT_TIMESTAMP, 0)
              ON DUPLICATE KEY UPDATE first_name = VALUES(first_name), last_name = VALUES(last_name),
-                 student_number = VALUES(student_number), program = VALUES(program),
+                  role = VALUES(role), student_number = VALUES(student_number), program = VALUES(program),
                  password_hash = VALUES(password_hash), code_hash = VALUES(code_hash),
                  expires_at = VALUES(expires_at), requested_at = VALUES(requested_at), attempts = 0';
         $saveRegistration = $database->prepare($saveRegistrationSql);
@@ -988,7 +1023,7 @@ if ($method === 'GET' && $action === 'image') {
         $database->beginTransaction();
         try {
             $pendingQuery = $database->prepare(
-                'SELECT email, first_name, last_name, student_number, program, password_hash, code_hash
+                'SELECT email, role, first_name, last_name, student_number, program, password_hash, code_hash
                  FROM pending_registrations
                  WHERE email = :email AND expires_at > CURRENT_TIMESTAMP AND attempts < 5
                  FOR UPDATE'
@@ -1011,10 +1046,11 @@ if ($method === 'GET' && $action === 'image') {
 
             $createAccount = $database->prepare(
                 'INSERT INTO users (first_name, last_name, student_number, program, email, password_hash, role)
-                 VALUES (:first_name, :last_name, :student_number, :program, :email, :password_hash, \'student\')'
+                 VALUES (:first_name, :last_name, :student_number, :program, :email, :password_hash, :role)'
             );
             try {
                 $createAccount->execute([
+                    'role' => in_array($pending['role'] ?? '', ['student', 'staff'], true) ? $pending['role'] : 'student',
                     'first_name' => $pending['first_name'],
                     'last_name' => $pending['last_name'],
                     'student_number' => $pending['student_number'],
@@ -1045,7 +1081,7 @@ if ($method === 'GET' && $action === 'image') {
     }
 
     if ($action === 'report-item') {
-        $user = campus_require_api_roles(['student', 'admin']);
+        $user = campus_require_api_roles(['student', 'staff', 'admin']);
         $type = campus_input_text($input, 'itemType');
         $title = trim(campus_input_text($input, 'title'));
         $category = trim(campus_input_text($input, 'category'));
@@ -1105,10 +1141,11 @@ if ($method === 'GET' && $action === 'image') {
         $database = campus_db();
         $database->beginTransaction();
         try {
+            $trackingNumberPlaceholder = 'PENDING-' . bin2hex(random_bytes(8));
             $insertItemSql = "INSERT INTO items
-                    (reporter_id, item_type, title, category, description, location, incident_date, incident_time, status)
+                    (reporter_id, item_type, title, category, description, location, incident_date, incident_time, tracking_number, status)
                  VALUES
-                    (:reporter_id, :item_type, :title, :category, :description, :location, :incident_date, :incident_time, 'published')"
+                    (:reporter_id, :item_type, :title, :category, :description, :location, :incident_date, :incident_time, :tracking_number, 'published')"
                 . (campus_db_driver() === 'pgsql' ? ' RETURNING id' : '');
             $statement = $database->prepare($insertItemSql);
             $statement->execute([
@@ -1120,10 +1157,19 @@ if ($method === 'GET' && $action === 'image') {
                 'location' => $location,
                 'incident_date' => $incidentDate,
                 'incident_time' => $incidentTime !== '' ? $incidentTime : null,
+                'tracking_number' => $trackingNumberPlaceholder,
             ]);
             $itemId = campus_db_driver() === 'pgsql'
                 ? (int) $statement->fetchColumn()
                 : (int) $database->lastInsertId();
+            $trackingNumber = 'CF-' . date('Y') . '-' . str_pad((string) $itemId, 6, '0', STR_PAD_LEFT);
+            $trackingStatement = $database->prepare(
+                'UPDATE items SET tracking_number = :tracking_number WHERE id = :item_id'
+            );
+            $trackingStatement->execute([
+                'tracking_number' => $trackingNumber,
+                'item_id' => $itemId,
+            ]);
             $historyStatement = $database->prepare(
                 "INSERT INTO item_history (item_id, actor_id, event_type, details)
                  VALUES (:item_id, :actor_id, 'reported', :details)"
@@ -1131,7 +1177,8 @@ if ($method === 'GET' && $action === 'image') {
             $historyStatement->execute([
                 'item_id' => $itemId,
                 'actor_id' => $user['id'],
-                'details' => 'Student reported a ' . $type . ' item.',
+                'details' => (in_array($user['role'], ['admin', 'super_admin'], true) ? 'Administrator' : 'Student')
+                    . ' reported a ' . $type . ' item.',
             ]);
            
             if ($images !== []) {
@@ -1147,15 +1194,27 @@ if ($method === 'GET' && $action === 'image') {
                 }
             }
 
+            if (in_array($user['role'], ['admin', 'super_admin'], true)) {
+                campus_record_admin_activity(
+                    $database,
+                    $user,
+                    'item_reported',
+                    'Reported a ' . $type . ' item #' . $itemId . '.'
+                );
+            }
             $database->commit();
         } catch (Throwable $error) {
             $database->rollBack();
             throw $error;
         }
-        campus_json(['message' => 'Your report is now visible in Browse lost and found.', 'itemId' => $itemId], 201);
+        campus_json([
+            'message' => 'Your report is now visible in Browse lost and found.',
+            'itemId' => $itemId,
+            'trackingNumber' => $trackingNumber,
+        ], 201);
     }
 if ($action === 'delete-item-image') {
-    campus_require_api_role('admin');
+    $admin = campus_require_api_role('admin');
 
     $imageId = filter_var(
         $input['imageId'] ?? null,
@@ -1167,19 +1226,31 @@ if ($action === 'delete-item-image') {
     }
 
     $database = campus_db();
+    $database->beginTransaction();
+    try {
+        $itemQuery = $database->prepare('SELECT item_id FROM item_images WHERE image_id = :image_id');
+        $itemQuery->execute(['image_id' => $imageId]);
+        $itemId = $itemQuery->fetchColumn();
+        if ($itemId === false) {
+            $database->rollBack();
+            campus_json(['error' => 'Photo not found.'], 404);
+        }
 
-    $statement = $database->prepare(
-        'DELETE FROM item_images WHERE image_id = :image_id'
-    );
+        $statement = $database->prepare('DELETE FROM item_images WHERE image_id = :image_id');
+        $statement->execute(['image_id' => $imageId]);
+        if ($statement->rowCount() === 0) {
+            $database->rollBack();
+            campus_json(['error' => 'Photo not found.'], 404);
+        }
 
-    $statement->execute([
-        'image_id' => $imageId,
-    ]);
-
-    if ($statement->rowCount() === 0) {
-        campus_json(['error' => 'Photo not found.'], 404);
+        campus_record_admin_activity($database, $admin, 'item_image_deleted', 'Deleted photo from item #' . $itemId . '.');
+        $database->commit();
+    } catch (Throwable $error) {
+        if ($database->inTransaction()) {
+            $database->rollBack();
+        }
+        throw $error;
     }
-
     campus_json(['message' => 'Photo deleted successfully.']);
 }
     if ($action === 'claim-item') {
@@ -1283,51 +1354,75 @@ if ($action === 'delete-item-image') {
         if (!$itemId || !in_array($status, ['published', 'rejected'], true)) {
             campus_json(['error' => 'Choose a valid report and review decision.'], 422);
         }
-        $statement = campus_db()->prepare(
-            "UPDATE items SET status = :status, updated_at = CURRENT_TIMESTAMP
-             WHERE id = :id AND status IN ('pending', 'published')
-               AND (:target_status <> 'published' OR status = 'pending')"
-        );
-        $statement->execute(['status' => $status, 'target_status' => $status, 'id' => $itemId]);
-        if ($statement->rowCount() !== 1) {
-            campus_json(['error' => 'This report has already been reviewed or is no longer available.'], 409);
+        $database = campus_db();
+        $database->beginTransaction();
+        try {
+            $statement = $database->prepare(
+                "UPDATE items SET status = :status, updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :id AND status IN ('pending', 'published')
+                   AND (:target_status <> 'published' OR status = 'pending')"
+            );
+            $statement->execute(['status' => $status, 'target_status' => $status, 'id' => $itemId]);
+            if ($statement->rowCount() !== 1) {
+                $database->rollBack();
+                campus_json(['error' => 'This report has already been reviewed or is no longer available.'], 409);
+            }
+            $historyStatement = $database->prepare(
+                "INSERT INTO item_history (item_id, actor_id, event_type, details)
+                 VALUES (:item_id, :actor_id, 'status_changed', :details)"
+            );
+            $historyStatement->execute([
+                'item_id' => $itemId,
+                'actor_id' => $admin['id'],
+                'details' => 'Admin changed report status to ' . $status . '.',
+            ]);
+            campus_record_admin_activity($database, $admin, 'item_status', 'Changed item #' . $itemId . ' status to ' . $status . '.');
+            $database->commit();
+        } catch (Throwable $error) {
+            if ($database->inTransaction()) {
+                $database->rollBack();
+            }
+            throw $error;
         }
-        $historyStatement = campus_db()->prepare(
-            "INSERT INTO item_history (item_id, actor_id, event_type, details)
-             VALUES (:item_id, :actor_id, 'status_changed', :details)"
-        );
-        $historyStatement->execute([
-            'item_id' => $itemId,
-            'actor_id' => $admin['id'],
-            'details' => 'Admin changed report status to ' . $status . '.',
-        ]);
         campus_json(['message' => $status === 'published' ? 'Report published.' : 'Report hidden from student browse.']);
     }
 
     if ($action === 'admin-item-custody') {
-        campus_require_api_role('admin');
+        $admin = campus_require_api_role('admin');
         $itemId = filter_var($input['itemId'] ?? null, FILTER_VALIDATE_INT);
         $receivedBy = trim(campus_input_text($input, 'receivedBy'));
         $surrenderedBy = trim(campus_input_text($input, 'surrenderedBy'));
         if (!$itemId || strlen($receivedBy) > 160 || strlen($surrenderedBy) > 160) {
             campus_json(['error' => 'Enter names up to 160 characters and choose a valid found item.'], 422);
         }
-        $statement = campus_db()->prepare(
-            "UPDATE items
-             SET received_by = :received_by, surrendered_by = :surrendered_by, updated_at = CURRENT_TIMESTAMP
-             WHERE id = :id AND item_type = 'found'"
-        );
-        $statement->execute([
-            'received_by' => $receivedBy !== '' ? $receivedBy : null,
-            'surrendered_by' => $surrenderedBy !== '' ? $surrenderedBy : null,
-            'id' => $itemId,
-        ]);
-        if ($statement->rowCount() < 1) {
-            $exists = campus_db()->prepare("SELECT 1 FROM items WHERE id = :id AND item_type = 'found'");
-            $exists->execute(['id' => $itemId]);
-            if (!$exists->fetchColumn()) {
-                campus_json(['error' => 'Found item not found.'], 404);
+        $database = campus_db();
+        $database->beginTransaction();
+        try {
+            $statement = $database->prepare(
+                "UPDATE items
+                 SET received_by = :received_by, surrendered_by = :surrendered_by, updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :id AND item_type = 'found'"
+            );
+            $statement->execute([
+                'received_by' => $receivedBy !== '' ? $receivedBy : null,
+                'surrendered_by' => $surrenderedBy !== '' ? $surrenderedBy : null,
+                'id' => $itemId,
+            ]);
+            if ($statement->rowCount() < 1) {
+                $exists = $database->prepare("SELECT 1 FROM items WHERE id = :id AND item_type = 'found'");
+                $exists->execute(['id' => $itemId]);
+                if (!$exists->fetchColumn()) {
+                    $database->rollBack();
+                    campus_json(['error' => 'Found item not found.'], 404);
+                }
             }
+            campus_record_admin_activity($database, $admin, 'item_custody', 'Updated custody details for found item #' . $itemId . '.');
+            $database->commit();
+        } catch (Throwable $error) {
+            if ($database->inTransaction()) {
+                $database->rollBack();
+            }
+            throw $error;
         }
         campus_json(['message' => 'Found-item custody details saved.']);
     }
@@ -1412,6 +1507,12 @@ if ($action === 'delete-item-image') {
                     $historyStatement->execute(['item_id' => $claim['item_id'], 'actor_id' => $admin['id']]);
                 }
             }
+            campus_record_admin_activity(
+                $database,
+                $admin,
+                'claim_status',
+                'Changed claim #' . $claimId . ' status to ' . $status . '.'
+            );
             $database->commit();
         } catch (Throwable $error) {
             if ($database->inTransaction()) {
@@ -1428,8 +1529,66 @@ if ($action === 'delete-item-image') {
         campus_json(['message' => $messages[$status]]);
     }
 
+    if ($action === 'super-admin-create-admin') {
+        $superAdmin = campus_require_api_role('super_admin');
+        $firstName = trim(campus_input_text($input, 'firstName'));
+        $lastName = trim(campus_input_text($input, 'lastName'));
+        $email = strtolower(trim(campus_input_text($input, 'email')));
+        $password = campus_input_text($input, 'password');
+        if (
+            $firstName === '' || strlen($firstName) > 100
+            || $lastName === '' || strlen($lastName) > 100
+            || !filter_var($email, FILTER_VALIDATE_EMAIL)
+            || !str_ends_with($email, '@cvsu.edu.ph')
+            || strlen($password) < 12 || strlen($password) > 72
+        ) {
+            campus_json(['error' => 'Enter valid names, a CvSU email, and a password between 12 and 72 characters.'], 422);
+        }
+
+        $database = campus_db();
+        $database->beginTransaction();
+        try {
+            $createAdmin = $database->prepare(
+                "INSERT INTO users (first_name, last_name, program, email, password_hash, role)
+                 VALUES (:first_name, :last_name, 'Cavite City Campus', :email, :password_hash, 'admin')"
+                . (campus_db_driver() === 'pgsql' ? ' RETURNING id' : '')
+            );
+            $createAdmin->execute([
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'email' => $email,
+                'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            ]);
+            $newAdminId = campus_db_driver() === 'pgsql'
+                ? (int) $createAdmin->fetchColumn()
+                : (int) $database->lastInsertId();
+            campus_record_admin_activity(
+                $database,
+                $superAdmin,
+                'admin_created',
+                'Created School Admin account for ' . $email . '.',
+                $newAdminId
+            );
+            $database->commit();
+        } catch (PDOException $error) {
+            if ($database->inTransaction()) {
+                $database->rollBack();
+            }
+            if (campus_is_unique_violation($error)) {
+                campus_json(['error' => 'An account already exists with this CvSU email.'], 409);
+            }
+            throw $error;
+        } catch (Throwable $error) {
+            if ($database->inTransaction()) {
+                $database->rollBack();
+            }
+            throw $error;
+        }
+        campus_json(['message' => 'School Admin account created.']);
+    }
+
     if ($action === 'admin-user-role') {
-        $admin = campus_require_api_role('admin');
+        $admin = campus_require_api_role('super_admin');
         $userId = filter_var($input['userId'] ?? null, FILTER_VALIDATE_INT);
         $role = campus_input_text($input, 'role');
         if (!$userId || !in_array($role, ['student', 'staff', 'admin'], true)) {
@@ -1449,6 +1608,10 @@ if ($action === 'delete-item-image') {
                 $database->rollBack();
                 campus_json(['error' => 'This account could not be found.'], 404);
             }
+            if ($account['role'] === 'super_admin') {
+                $database->rollBack();
+                campus_json(['error' => 'Super Admin accounts cannot be changed here.'], 403);
+            }
             if ($account['role'] === $role) {
                 $database->commit();
                 campus_json(['message' => 'This account already has that role.']);
@@ -1463,6 +1626,13 @@ if ($action === 'delete-item-image') {
 
             $updateRole = $database->prepare('UPDATE users SET role = :role WHERE id = :id');
             $updateRole->execute(['role' => $role, 'id' => $userId]);
+            campus_record_admin_activity(
+                $database,
+                $admin,
+                'account_role',
+                'Changed account #' . $userId . ' role from ' . $account['role'] . ' to ' . $role . '.',
+                $userId
+            );
             $database->commit();
         } catch (Throwable $error) {
             if ($database->inTransaction()) {

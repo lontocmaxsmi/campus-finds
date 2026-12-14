@@ -8,10 +8,15 @@ function campus_admin_navigation(string $active): void
         'browse' => ['browse-items.php', '⌕', 'Lost & found'],
         'claims' => ['admin-claims.php', '♧', 'Ownership claims'],
         'history' => ['admin-history.php', '◷', 'Item history'],
-        'accounts' => ['admin-accounts.php', '♙', 'Student accounts'],
+        'accounts' => ['admin-accounts.php', '♙', 'Admin accounts'],
+        'admin-activity' => ['admin-activity.php', '◷', 'Admin activity'],
         'monthly-report' => ['admin-monthly-report.php', '▤', 'Monthly & Weekly Reports'],
         'report' => ['report-item.php', '＋', 'Report an item'],
     ];
+    $currentUser = campus_current_user();
+    if (($currentUser['role'] ?? '') !== 'super_admin') {
+        unset($links['accounts'], $links['admin-activity']);
+    }
     ?>
     <aside class="dashboard-sidebar">
       <a class="brand" href="admin-dashboard.php" aria-label="Lost and Found administration overview">
@@ -55,7 +60,7 @@ function campus_admin_topbar(array $user, string $csrfToken, bool $showNotificat
     $initial = function_exists('mb_strtoupper') ? mb_strtoupper($initial, 'UTF-8') : strtoupper($initial);
     ?>
     <header class="dashboard-topbar">
-      <span class="dashboard-campus-name"><span class="mini-seal" aria-hidden="true">Cv</span> Cavite City Campus <span class="portal-pill">School Admin</span></span>
+      <span class="dashboard-campus-name"><span class="mini-seal" aria-hidden="true">Cv</span> Cavite City Campus <span class="portal-pill"><?= ($user['role'] ?? '') === 'super_admin' ? 'Super Admin' : 'School Admin' ?></span></span>
       <div class="dashboard-user">
         <?php if ($showNotifications): ?>
           <div class="admin-notifications">

@@ -60,11 +60,20 @@
       <section class="login-area register-area" aria-labelledby="register-heading">
         <div class="register-card">
           <p class="eyebrow"></p>
-          <h2 id="register-heading">Create your student account</h2>
-          <p class="login-intro">For students of CvSU Cavite City Campus.<br>Get started with your student details and campus email.</p>
+          <h2 id="register-heading">Create your Campus Finds account</h2>
+          <p class="login-intro">For students and staff of CvSU Cavite City Campus.<br>Choose your account role, then enter your campus details.</p>
 
           <form id="register-form">
             <div class="register-grid">
+              <div class="field">
+                <label for="account-role">Account role</label>
+                <select id="account-role" name="role" required>
+                  <option value="" selected disabled>Choose your account role</option>
+                  <option value="student">Student</option>
+                  <option value="staff">Staff</option>
+                </select>
+              </div>
+
               <div class="field">
                 <label for="first-name">First name</label>
                 <input id="first-name" name="firstName" type="text" autocomplete="given-name" placeholder="Enter first name" required>
@@ -213,7 +222,7 @@
         verifyButton.disabled = !csrfToken;
         resendButton.disabled = !csrfToken;
         if (session.user) {
-          window.location.replace(session.user.role === "admin" ? "admin-dashboard.php" : "student-overview.php");
+          window.location.replace(["admin", "super_admin"].includes(session.user.role) ? "admin-dashboard.php" : "student-overview.php");
         }
       })
       .catch((error) => {
@@ -240,6 +249,7 @@
 
       const formData = new FormData(registerForm);
       const profile = {
+        role: String(formData.get("role")).trim().toLowerCase(),
         firstName: String(formData.get("firstName")).trim(),
         lastName: String(formData.get("lastName")).trim(),
         studentNumber: String(formData.get("studentNumber")).trim(),

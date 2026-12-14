@@ -60,7 +60,7 @@
         </a>
         <span class="login-portals">
           <a href="student-overview.php">Student &amp; Staff Portal</a>
-          <a href="admin-dashboard.php">School Admin</a>
+          <a href="admin-dashboard.php">Admin Portal</a>
         </span>
       </header>
 
@@ -155,7 +155,7 @@
       }
       const session = await response.json();
       if (session.user) {
-        window.location.replace(session.user.role === "admin" ? "admin-dashboard.php" : "student-overview.php");
+        window.location.replace(["admin", "super_admin"].includes(session.user.role) ? "admin-dashboard.php" : "student-overview.php");
         return null;
       }
       return session.csrfToken;
@@ -198,7 +198,7 @@
           formMessage.textContent = result.error || "Unable to log in.";
           return;
         }
-        window.location.href = result.user.role === "admin" ? "admin-dashboard.php" : "student-overview.php";
+        window.location.href = ["admin", "super_admin"].includes(result.user.role) ? "admin-dashboard.php" : "student-overview.php";
       } catch (error) {
         console.error("Unable to log in to Campus Finds.", error);
         formMessage.textContent = "Could not connect to the server. Check your connection and try again.";
