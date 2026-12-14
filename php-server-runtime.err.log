@@ -1,0 +1,597 @@
+[Mon Dec 14 12:47:25 2026] PHP 8.2.12 Development Server (http://127.0.0.1:8000) started
+[Mon Dec 14 12:48:11 2026] 127.0.0.1:59771 Accepted
+[Mon Dec 14 12:48:11 2026] 127.0.0.1:59771 [200]: GET /api.php?action=current
+[Mon Dec 14 12:48:11 2026] 127.0.0.1:59771 Closing
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:51828 Accepted
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:51828 [302]: GET /report-item.php
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:51828 Closing
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:51708 Accepted
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:51708 [200]: GET /index.html
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:51708 Closing
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:56625 Accepted
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:56625 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:52255 Accepted
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:56625 Closing
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:52255 [200]: GET /style.css
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:52255 Closing
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:63453 Accepted
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:63453 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:51:31 2026] 127.0.0.1:63453 Closing
+[Mon Dec 14 12:51:32 2026] 127.0.0.1:49806 Accepted
+[Mon Dec 14 12:51:32 2026] 127.0.0.1:49806 [200]: GET /api.php?action=current
+[Mon Dec 14 12:51:32 2026] 127.0.0.1:49806 Closing
+[Mon Dec 14 12:51:34 2026] 127.0.0.1:54906 Accepted
+[Mon Dec 14 12:51:53 2026] 127.0.0.1:54906 [200]: POST /api.php?action=login
+[Mon Dec 14 12:51:53 2026] 127.0.0.1:54906 Closing
+[Mon Dec 14 12:51:53 2026] 127.0.0.1:65529 Accepted
+[Mon Dec 14 12:51:53 2026] 127.0.0.1:58875 Accepted
+[Mon Dec 14 12:51:53 2026] 127.0.0.1:65529 [419]: POST /api.php?action=login
+[Mon Dec 14 12:51:53 2026] 127.0.0.1:65529 Closing
+[Mon Dec 14 12:51:53 2026] 127.0.0.1:58875 [200]: GET /register.html
+[Mon Dec 14 12:51:53 2026] 127.0.0.1:53393 Accepted
+[Mon Dec 14 12:51:54 2026] 127.0.0.1:53393 [200]: GET /admin-dashboard.php
+[Mon Dec 14 12:51:54 2026] 127.0.0.1:53393 Closing
+[Mon Dec 14 12:51:54 2026] 127.0.0.1:65314 Accepted
+[Mon Dec 14 12:51:54 2026] 127.0.0.1:58875 Closing
+[Mon Dec 14 12:51:54 2026] 127.0.0.1:65314 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:51:54 2026] 127.0.0.1:65314 Closing
+[Mon Dec 14 12:51:55 2026] 127.0.0.1:50748 Accepted
+[Mon Dec 14 12:51:55 2026] 127.0.0.1:50748 [200]: GET /style.css
+[Mon Dec 14 12:51:55 2026] 127.0.0.1:50748 Closing
+[Mon Dec 14 12:51:55 2026] 127.0.0.1:56801 Accepted
+[Mon Dec 14 12:51:55 2026] 127.0.0.1:56801 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:51:55 2026] 127.0.0.1:56801 Closing
+[Mon Dec 14 12:51:55 2026] 127.0.0.1:53831 Accepted
+[Mon Dec 14 12:51:55 2026] 127.0.0.1:59117 Accepted
+[Mon Dec 14 12:51:56 2026] 127.0.0.1:53831 [200]: GET /api.php?action=admin-summary
+[Mon Dec 14 12:51:56 2026] 127.0.0.1:53831 Closing
+[Mon Dec 14 12:51:56 2026] 127.0.0.1:61512 Accepted
+[Mon Dec 14 12:51:57 2026] 127.0.0.1:59117 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 12:51:57 2026] 127.0.0.1:59117 Closing
+[Mon Dec 14 12:51:57 2026] 127.0.0.1:55417 Accepted
+[Mon Dec 14 12:51:57 2026] 127.0.0.1:61512 [200]: GET /api.php?action=admin-claims
+[Mon Dec 14 12:51:57 2026] 127.0.0.1:61512 Closing
+[Mon Dec 14 12:51:57 2026] 127.0.0.1:52991 Accepted
+[Mon Dec 14 12:51:58 2026] PHP Notice:  tempnam(): file created in the system's temporary directory in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 809
+[Mon Dec 14 12:51:58 2026] Random Forest matching failed: Could not create a temporary image file.
+[Mon Dec 14 12:51:58 2026] 127.0.0.1:55417 [200]: GET /api.php?action=admin-smart-matches
+[Mon Dec 14 12:51:58 2026] 127.0.0.1:55417 Closing
+[Mon Dec 14 12:51:58 2026] 127.0.0.1:52991 [200]: GET /style.css
+[Mon Dec 14 12:51:58 2026] 127.0.0.1:52991 Closing
+[Mon Dec 14 12:51:58 2026] 127.0.0.1:62572 Accepted
+[Mon Dec 14 12:51:58 2026] 127.0.0.1:62572 [200]: GET /api.php?action=current
+[Mon Dec 14 12:51:58 2026] 127.0.0.1:62572 Closing
+[Mon Dec 14 12:51:58 2026] 127.0.0.1:59730 Accepted
+[Mon Dec 14 12:51:58 2026] 127.0.0.1:59730 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:51:58 2026] 127.0.0.1:59730 Closing
+[Mon Dec 14 12:52:03 2026] 127.0.0.1:56014 Accepted
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:56014 [200]: GET /report-item.php
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:56014 Closing
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:63870 Accepted
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:63870 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:63870 Closing
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:59295 Accepted
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:59295 [200]: GET /style.css
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:59295 Closing
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:52573 Accepted
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:52573 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:52573 Closing
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:62024 Accepted
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:62024 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:52:04 2026] 127.0.0.1:62024 Closing
+[Mon Dec 14 12:57:09 2026] 127.0.0.1:63210 Accepted
+[Mon Dec 14 12:57:09 2026] PHP Notice:  PHP Request Startup: file created in the system's temporary directory in Unknown on line 0
+[Mon Dec 14 12:57:09 2026] PHP Warning:  PHP Request Startup: Unable to create temporary file, Check permissions in temporary files directory. in Unknown on line 0
+[Mon Dec 14 12:57:09 2026] PHP Warning:  PHP Request Startup: POST data can't be buffered; all data discarded in Unknown on line 0
+[Mon Dec 14 12:57:10 2026] PHP Warning:  session_save_path(): Session save path cannot be changed after headers have already been sent in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 525
+[Mon Dec 14 12:57:10 2026] PHP Warning:  session_name(): Session name cannot be changed after headers have already been sent in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 527
+[Mon Dec 14 12:57:10 2026] PHP Warning:  session_set_cookie_params(): Session cookie parameters cannot be changed after headers have already been sent in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 528
+[Mon Dec 14 12:57:10 2026] PHP Warning:  session_start(): Session cannot be started after headers have already been sent in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 534
+[Mon Dec 14 12:57:10 2026] PHP Warning:  Cannot modify header information - headers already sent in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 568
+[Mon Dec 14 12:57:10 2026] PHP Warning:  Cannot modify header information - headers already sent in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 569
+[Mon Dec 14 12:57:10 2026] 127.0.0.1:63210 [419]: POST /api.php?action=report-item
+[Mon Dec 14 12:57:10 2026] 127.0.0.1:63210 Closing
+[Mon Dec 14 12:57:10 2026] 127.0.0.1:61023 Accepted
+[Mon Dec 14 12:57:15 2026] 127.0.0.1:61023 [200]: GET /admin-accounts.php
+[Mon Dec 14 12:57:15 2026] 127.0.0.1:61023 Closing
+[Mon Dec 14 12:57:15 2026] 127.0.0.1:63599 Accepted
+[Mon Dec 14 12:57:15 2026] 127.0.0.1:63599 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:57:15 2026] 127.0.0.1:63599 Closing
+[Mon Dec 14 12:57:15 2026] 127.0.0.1:60940 Accepted
+[Mon Dec 14 12:57:15 2026] 127.0.0.1:60940 [200]: GET /style.css
+[Mon Dec 14 12:57:15 2026] 127.0.0.1:60940 Closing
+[Mon Dec 14 12:57:15 2026] 127.0.0.1:59029 Accepted
+[Mon Dec 14 12:57:20 2026] 127.0.0.1:59029 [200]: GET /api.php?action=admin-summary
+[Mon Dec 14 12:57:20 2026] 127.0.0.1:59029 Closing
+[Mon Dec 14 12:57:20 2026] 127.0.0.1:55109 Accepted
+[Mon Dec 14 12:57:20 2026] 127.0.0.1:55109 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:57:20 2026] 127.0.0.1:55109 Closing
+[Mon Dec 14 12:57:23 2026] 127.0.0.1:52112 Accepted
+[Mon Dec 14 12:57:26 2026] 127.0.0.1:52112 [200]: GET /admin-accounts.php
+[Mon Dec 14 12:57:26 2026] 127.0.0.1:52112 Closing
+[Mon Dec 14 12:57:26 2026] 127.0.0.1:50616 Accepted
+[Mon Dec 14 12:57:26 2026] 127.0.0.1:50609 Accepted
+[Mon Dec 14 12:57:28 2026] 127.0.0.1:50616 [200]: GET /admin-monthly-report.php
+[Mon Dec 14 12:57:28 2026] 127.0.0.1:50616 Closing
+[Mon Dec 14 12:57:28 2026] 127.0.0.1:57966 Accepted
+[Mon Dec 14 12:57:28 2026] 127.0.0.1:50609 [200]: GET /report-item.php
+[Mon Dec 14 12:57:28 2026] 127.0.0.1:50609 Closing
+[Mon Dec 14 12:57:28 2026] 127.0.0.1:57966 [200]: GET /style.css
+[Mon Dec 14 12:57:28 2026] 127.0.0.1:54437 Accepted
+[Mon Dec 14 12:57:28 2026] 127.0.0.1:54437 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:57:28 2026] 127.0.0.1:57966 Closing
+[Mon Dec 14 12:57:28 2026] 127.0.0.1:54437 Closing
+[Mon Dec 14 12:57:29 2026] 127.0.0.1:56850 Accepted
+[Mon Dec 14 12:57:30 2026] 127.0.0.1:56850 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 12:57:30 2026] 127.0.0.1:56850 Closing
+[Mon Dec 14 12:57:30 2026] 127.0.0.1:61434 Accepted
+[Mon Dec 14 12:57:31 2026] 127.0.0.1:61434 [200]: GET /admin-dashboard.php
+[Mon Dec 14 12:57:31 2026] 127.0.0.1:61434 Closing
+[Mon Dec 14 12:57:31 2026] 127.0.0.1:54749 Accepted
+[Mon Dec 14 12:57:31 2026] 127.0.0.1:59383 Accepted
+[Mon Dec 14 12:57:31 2026] 127.0.0.1:54749 [200]: GET /style.css
+[Mon Dec 14 12:57:31 2026] 127.0.0.1:59383 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:57:31 2026] 127.0.0.1:59383 Closing
+[Mon Dec 14 12:57:31 2026] 127.0.0.1:54749 Closing
+[Mon Dec 14 12:57:31 2026] 127.0.0.1:65338 Accepted
+[Mon Dec 14 12:57:31 2026] 127.0.0.1:64013 Accepted
+[Mon Dec 14 12:57:32 2026] 127.0.0.1:65338 [200]: GET /api.php?action=admin-claims
+[Mon Dec 14 12:57:33 2026] 127.0.0.1:65338 Closing
+[Mon Dec 14 12:57:33 2026] 127.0.0.1:59530 Accepted
+[Mon Dec 14 12:57:36 2026] 127.0.0.1:64013 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 12:57:36 2026] 127.0.0.1:64013 Closing
+[Mon Dec 14 12:57:36 2026] 127.0.0.1:50631 Accepted
+[Mon Dec 14 12:57:36 2026] 127.0.0.1:59530 [200]: GET /api.php?action=admin-summary
+[Mon Dec 14 12:57:36 2026] 127.0.0.1:59530 Closing
+[Mon Dec 14 12:57:36 2026] 127.0.0.1:53433 Accepted
+[Mon Dec 14 12:57:37 2026] PHP Notice:  tempnam(): file created in the system's temporary directory in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 809
+[Mon Dec 14 12:57:37 2026] Random Forest matching failed: Could not create a temporary image file.
+[Mon Dec 14 12:57:37 2026] 127.0.0.1:50631 [200]: GET /api.php?action=admin-smart-matches
+[Mon Dec 14 12:57:37 2026] 127.0.0.1:50631 Closing
+[Mon Dec 14 12:57:37 2026] 127.0.0.1:53433 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:57:37 2026] 127.0.0.1:53433 Closing
+[Mon Dec 14 12:58:29 2026] 127.0.0.1:60831 Accepted
+[Mon Dec 14 12:58:31 2026] 127.0.0.1:60831 [200]: GET /admin-claims.php
+[Mon Dec 14 12:58:31 2026] 127.0.0.1:60831 Closing
+[Mon Dec 14 12:58:31 2026] 127.0.0.1:56622 Accepted
+[Mon Dec 14 12:58:32 2026] 127.0.0.1:56622 [200]: GET /style.css
+[Mon Dec 14 12:58:32 2026] 127.0.0.1:50813 Accepted
+[Mon Dec 14 12:58:32 2026] 127.0.0.1:50813 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:58:32 2026] 127.0.0.1:56622 Closing
+[Mon Dec 14 12:58:32 2026] 127.0.0.1:50813 Closing
+[Mon Dec 14 12:58:32 2026] 127.0.0.1:64681 Accepted
+[Mon Dec 14 12:58:35 2026] 127.0.0.1:64681 [200]: GET /api.php?action=admin-claims
+[Mon Dec 14 12:58:35 2026] 127.0.0.1:64681 Closing
+[Mon Dec 14 12:59:04 2026] 127.0.0.1:57770 Accepted
+[Mon Dec 14 12:59:09 2026] 127.0.0.1:57770 [200]: GET /admin-history.php
+[Mon Dec 14 12:59:09 2026] 127.0.0.1:57770 Closing
+[Mon Dec 14 12:59:09 2026] 127.0.0.1:63833 Accepted
+[Mon Dec 14 12:59:09 2026] 127.0.0.1:63833 [200]: GET /style.css
+[Mon Dec 14 12:59:09 2026] 127.0.0.1:55956 Accepted
+[Mon Dec 14 12:59:10 2026] 127.0.0.1:55956 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:59:10 2026] 127.0.0.1:63833 Closing
+[Mon Dec 14 12:59:10 2026] 127.0.0.1:55956 Closing
+[Mon Dec 14 12:59:10 2026] 127.0.0.1:56974 Accepted
+[Mon Dec 14 12:59:20 2026] 127.0.0.1:56974 [200]: GET /api.php?action=admin-history
+[Mon Dec 14 12:59:20 2026] 127.0.0.1:56974 Closing
+[Mon Dec 14 12:59:29 2026] 127.0.0.1:57681 Accepted
+[Mon Dec 14 12:59:32 2026] 127.0.0.1:57681 [200]: GET /admin-dashboard.php
+[Mon Dec 14 12:59:32 2026] 127.0.0.1:57681 Closing
+[Mon Dec 14 12:59:32 2026] 127.0.0.1:59257 Accepted
+[Mon Dec 14 12:59:32 2026] 127.0.0.1:59257 [200]: GET /style.css
+[Mon Dec 14 12:59:32 2026] 127.0.0.1:55397 Accepted
+[Mon Dec 14 12:59:32 2026] 127.0.0.1:55397 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:59:32 2026] 127.0.0.1:59257 Closing
+[Mon Dec 14 12:59:32 2026] 127.0.0.1:55397 Closing
+[Mon Dec 14 12:59:32 2026] 127.0.0.1:62185 Accepted
+[Mon Dec 14 12:59:32 2026] 127.0.0.1:64131 Accepted
+[Mon Dec 14 12:59:33 2026] 127.0.0.1:62185 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 12:59:33 2026] 127.0.0.1:62185 Closing
+[Mon Dec 14 12:59:33 2026] 127.0.0.1:61578 Accepted
+[Mon Dec 14 12:59:35 2026] 127.0.0.1:64131 [200]: GET /api.php?action=admin-summary
+[Mon Dec 14 12:59:35 2026] 127.0.0.1:64131 Closing
+[Mon Dec 14 12:59:35 2026] 127.0.0.1:49403 Accepted
+[Mon Dec 14 12:59:36 2026] 127.0.0.1:61578 [200]: GET /api.php?action=admin-claims
+[Mon Dec 14 12:59:36 2026] 127.0.0.1:61578 Closing
+[Mon Dec 14 12:59:36 2026] 127.0.0.1:58287 Accepted
+[Mon Dec 14 12:59:37 2026] PHP Notice:  tempnam(): file created in the system's temporary directory in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 809
+[Mon Dec 14 12:59:37 2026] Random Forest matching failed: Could not create a temporary image file.
+[Mon Dec 14 12:59:37 2026] 127.0.0.1:49403 [200]: GET /api.php?action=admin-smart-matches
+[Mon Dec 14 12:59:37 2026] 127.0.0.1:49403 Closing
+[Mon Dec 14 12:59:37 2026] 127.0.0.1:58287 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 12:59:37 2026] 127.0.0.1:58287 Closing
+[Mon Dec 14 13:03:08 2026] 127.0.0.1:61773 Accepted
+[Mon Dec 14 13:03:20 2026] 127.0.0.1:61773 [200]: GET /admin-dashboard.php
+[Mon Dec 14 13:03:21 2026] 127.0.0.1:61773 Closing
+[Mon Dec 14 13:03:21 2026] 127.0.0.1:64218 Accepted
+[Mon Dec 14 13:03:21 2026] 127.0.0.1:57775 Accepted
+[Mon Dec 14 13:03:23 2026] 127.0.0.1:64218 [200]: GET /admin-dashboard.php
+[Mon Dec 14 13:03:23 2026] 127.0.0.1:64218 Closing
+[Mon Dec 14 13:03:24 2026] 127.0.0.1:57775 [200]: GET /style.css
+[Mon Dec 14 13:03:24 2026] 127.0.0.1:56792 Accepted
+[Mon Dec 14 13:03:24 2026] 127.0.0.1:56792 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:03:24 2026] 127.0.0.1:57775 Closing
+[Mon Dec 14 13:03:24 2026] 127.0.0.1:56792 Closing
+[Mon Dec 14 13:03:24 2026] 127.0.0.1:50428 Accepted
+[Mon Dec 14 13:03:24 2026] 127.0.0.1:64431 Accepted
+[Mon Dec 14 13:03:25 2026] 127.0.0.1:50428 [200]: GET /api.php?action=admin-summary
+[Mon Dec 14 13:03:25 2026] 127.0.0.1:50428 Closing
+[Mon Dec 14 13:03:25 2026] 127.0.0.1:49788 Accepted
+[Mon Dec 14 13:03:27 2026] 127.0.0.1:64431 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 13:03:27 2026] 127.0.0.1:64431 Closing
+[Mon Dec 14 13:03:27 2026] 127.0.0.1:52506 Accepted
+[Mon Dec 14 13:03:28 2026] 127.0.0.1:49788 [200]: GET /api.php?action=admin-claims
+[Mon Dec 14 13:03:28 2026] 127.0.0.1:49788 Closing
+[Mon Dec 14 13:03:28 2026] 127.0.0.1:51917 Accepted
+[Mon Dec 14 13:03:29 2026] PHP Notice:  tempnam(): file created in the system's temporary directory in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 809
+[Mon Dec 14 13:03:29 2026] Random Forest matching failed: Could not create a temporary image file.
+[Mon Dec 14 13:03:29 2026] 127.0.0.1:52506 [200]: GET /api.php?action=admin-smart-matches
+[Mon Dec 14 13:03:29 2026] 127.0.0.1:52506 Closing
+[Mon Dec 14 13:03:29 2026] 127.0.0.1:51917 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:03:29 2026] 127.0.0.1:51917 Closing
+[Mon Dec 14 13:04:30 2026] 127.0.0.1:64774 Accepted
+[Mon Dec 14 13:04:30 2026] 127.0.0.1:64774 [200]: GET /register.html
+[Mon Dec 14 13:04:30 2026] 127.0.0.1:64774 Closing
+[Mon Dec 14 13:04:32 2026] 127.0.0.1:50715 Accepted
+[Mon Dec 14 13:04:32 2026] 127.0.0.1:50715 [200]: GET /style.css
+[Mon Dec 14 13:04:32 2026] 127.0.0.1:50715 Closing
+[Mon Dec 14 13:04:34 2026] 127.0.0.1:61770 Accepted
+[Mon Dec 14 13:04:43 2026] 127.0.0.1:61770 [200]: GET /api.php?action=current
+[Mon Dec 14 13:04:43 2026] 127.0.0.1:61770 Closing
+[Mon Dec 14 13:04:43 2026] 127.0.0.1:62086 Accepted
+[Mon Dec 14 13:04:43 2026] 127.0.0.1:62086 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:04:43 2026] 127.0.0.1:62086 Closing
+[Mon Dec 14 13:04:49 2026] 127.0.0.1:50463 Accepted
+[Mon Dec 14 13:04:56 2026] 127.0.0.1:50463 [200]: GET /report-item.php
+[Mon Dec 14 13:04:56 2026] 127.0.0.1:50463 Closing
+[Mon Dec 14 13:04:56 2026] 127.0.0.1:51020 Accepted
+[Mon Dec 14 13:05:00 2026] 127.0.0.1:51020 [200]: GET /admin-monthly-report.php
+[Mon Dec 14 13:05:00 2026] 127.0.0.1:51020 Closing
+[Mon Dec 14 13:05:00 2026] 127.0.0.1:64936 Accepted
+[Mon Dec 14 13:05:00 2026] 127.0.0.1:62356 Accepted
+[Mon Dec 14 13:05:00 2026] 127.0.0.1:64936 [200]: GET /style.css
+[Mon Dec 14 13:05:00 2026] 127.0.0.1:50142 Accepted
+[Mon Dec 14 13:05:00 2026] 127.0.0.1:62356 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:05:02 2026] 127.0.0.1:50142 [200]: GET /admin-monthly-report.php
+[Mon Dec 14 13:05:02 2026] 127.0.0.1:50142 Closing
+[Mon Dec 14 13:05:02 2026] 127.0.0.1:62356 Closing
+[Mon Dec 14 13:05:02 2026] 127.0.0.1:65048 Accepted
+[Mon Dec 14 13:05:02 2026] 127.0.0.1:64936 Closing
+[Mon Dec 14 13:05:02 2026] 127.0.0.1:49173 Accepted
+[Mon Dec 14 13:05:02 2026] 127.0.0.1:65048 [200]: GET /style.css
+[Mon Dec 14 13:05:02 2026] 127.0.0.1:54846 Accepted
+[Mon Dec 14 13:05:04 2026] 127.0.0.1:49173 [200]: GET /admin-monthly-report.php
+[Mon Dec 14 13:05:04 2026] 127.0.0.1:49173 Closing
+[Mon Dec 14 13:05:04 2026] 127.0.0.1:59836 Accepted
+[Mon Dec 14 13:05:04 2026] 127.0.0.1:54846 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:05:04 2026] 127.0.0.1:51755 Accepted
+[Mon Dec 14 13:05:09 2026] 127.0.0.1:59836 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 13:05:09 2026] 127.0.0.1:59836 Closing
+[Mon Dec 14 13:05:09 2026] 127.0.0.1:65048 Closing
+[Mon Dec 14 13:05:09 2026] 127.0.0.1:54846 Closing
+[Mon Dec 14 13:05:09 2026] 127.0.0.1:51174 Accepted
+[Mon Dec 14 13:05:09 2026] 127.0.0.1:51755 [200]: GET /style.css
+[Mon Dec 14 13:05:09 2026] 127.0.0.1:62051 Accepted
+[Mon Dec 14 13:05:18 2026] 127.0.0.1:51174 [200]: GET /api.php?action=admin-monthly-report&period=both&type=all&claim=all
+[Mon Dec 14 13:05:18 2026] 127.0.0.1:51174 Closing
+[Mon Dec 14 13:05:18 2026] 127.0.0.1:62051 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:05:18 2026] 127.0.0.1:51755 Closing
+[Mon Dec 14 13:05:18 2026] 127.0.0.1:62051 Closing
+[Mon Dec 14 13:05:18 2026] 127.0.0.1:63078 Accepted
+[Mon Dec 14 13:05:19 2026] 127.0.0.1:59846 Accepted
+[Mon Dec 14 13:05:19 2026] 127.0.0.1:63078 [200]: GET /style.css
+[Mon Dec 14 13:05:19 2026] 127.0.0.1:59846 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:05:19 2026] 127.0.0.1:53933 Accepted
+[Mon Dec 14 13:05:19 2026] 127.0.0.1:59846 Closing
+[Mon Dec 14 13:05:19 2026] 127.0.0.1:60036 Accepted
+[Mon Dec 14 13:05:23 2026] 127.0.0.1:53933 [200]: GET /api.php?action=admin-monthly-report&period=both&type=all&claim=all
+[Mon Dec 14 13:05:23 2026] 127.0.0.1:53933 Closing
+[Mon Dec 14 13:05:23 2026] 127.0.0.1:63078 Closing
+[Mon Dec 14 13:05:23 2026] 127.0.0.1:60036 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:05:23 2026] 127.0.0.1:60036 Closing
+[Mon Dec 14 13:05:24 2026] 127.0.0.1:63069 Accepted
+[Mon Dec 14 13:05:27 2026] 127.0.0.1:63069 [200]: GET /api.php?action=admin-monthly-report&period=both&type=all&claim=all
+[Mon Dec 14 13:05:27 2026] 127.0.0.1:63069 Closing
+[Mon Dec 14 13:05:49 2026] 127.0.0.1:58556 Accepted
+[Mon Dec 14 13:05:49 2026] 127.0.0.1:58556 [200]: GET /index.html
+[Mon Dec 14 13:05:49 2026] 127.0.0.1:58556 Closing
+[Mon Dec 14 13:05:50 2026] 127.0.0.1:60601 Accepted
+[Mon Dec 14 13:05:50 2026] 127.0.0.1:60601 [200]: GET /index.html
+[Mon Dec 14 13:05:50 2026] 127.0.0.1:60601 Closing
+[Mon Dec 14 13:05:53 2026] 127.0.0.1:56428 Accepted
+[Mon Dec 14 13:05:53 2026] 127.0.0.1:56428 [200]: GET /style.css
+[Mon Dec 14 13:05:53 2026] 127.0.0.1:56428 Closing
+[Mon Dec 14 13:05:53 2026] 127.0.0.1:50852 Accepted
+[Mon Dec 14 13:05:53 2026] 127.0.0.1:50852 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:05:53 2026] 127.0.0.1:50852 Closing
+[Mon Dec 14 13:05:53 2026] 127.0.0.1:62627 Accepted
+[Mon Dec 14 13:05:55 2026] 127.0.0.1:62627 [200]: GET /api.php?action=current
+[Mon Dec 14 13:05:55 2026] 127.0.0.1:62627 Closing
+[Mon Dec 14 13:05:55 2026] 127.0.0.1:63570 Accepted
+[Mon Dec 14 13:05:55 2026] 127.0.0.1:58134 Accepted
+[Mon Dec 14 13:05:55 2026] 127.0.0.1:63570 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:05:55 2026] 127.0.0.1:58134 [200]: GET /style.css
+[Mon Dec 14 13:05:55 2026] 127.0.0.1:63570 Closing
+[Mon Dec 14 13:05:55 2026] 127.0.0.1:58134 Closing
+[Mon Dec 14 13:05:56 2026] 127.0.0.1:51944 Accepted
+[Mon Dec 14 13:05:56 2026] 127.0.0.1:51944 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:05:56 2026] 127.0.0.1:51944 Closing
+[Mon Dec 14 13:05:57 2026] 127.0.0.1:51474 Accepted
+[Mon Dec 14 13:05:57 2026] 127.0.0.1:51474 [200]: GET /api.php?action=current
+[Mon Dec 14 13:05:57 2026] 127.0.0.1:51474 Closing
+[Mon Dec 14 13:06:07 2026] 127.0.0.1:58934 Accepted
+[Mon Dec 14 13:06:07 2026] 127.0.0.1:58934 [200]: POST /api.php?action=logout
+[Mon Dec 14 13:06:07 2026] 127.0.0.1:58934 Closing
+[Mon Dec 14 13:06:07 2026] 127.0.0.1:64181 Accepted
+[Mon Dec 14 13:06:07 2026] 127.0.0.1:64181 [200]: GET /index.html
+[Mon Dec 14 13:06:07 2026] 127.0.0.1:64181 Closing
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:58644 Accepted
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:60075 Accepted
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:58644 [200]: GET /style.css
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:60075 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:60075 Closing
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:58644 Closing
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:51489 Accepted
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:51489 [200]: GET /api.php?action=current
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:51489 Closing
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:52613 Accepted
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:52613 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:06:08 2026] 127.0.0.1:52613 Closing
+[Mon Dec 14 13:06:19 2026] 127.0.0.1:56797 Accepted
+[Mon Dec 14 13:06:19 2026] 127.0.0.1:56797 [200]: GET /style.css
+[Mon Dec 14 13:06:19 2026] 127.0.0.1:56797 Closing
+[Mon Dec 14 13:06:37 2026] 127.0.0.1:64789 Accepted
+[Mon Dec 14 13:06:44 2026] 127.0.0.1:64789 [200]: POST /api.php?action=login
+[Mon Dec 14 13:06:44 2026] 127.0.0.1:64789 Closing
+[Mon Dec 14 13:06:45 2026] 127.0.0.1:55393 Accepted
+[Mon Dec 14 13:06:45 2026] 127.0.0.1:56608 Accepted
+[Mon Dec 14 13:06:45 2026] 127.0.0.1:55393 [419]: POST /api.php?action=login
+[Mon Dec 14 13:06:45 2026] 127.0.0.1:55393 Closing
+[Mon Dec 14 13:06:45 2026] 127.0.0.1:54682 Accepted
+[Mon Dec 14 13:06:46 2026] 127.0.0.1:56608 [419]: POST /api.php?action=login
+[Mon Dec 14 13:06:46 2026] 127.0.0.1:56608 Closing
+[Mon Dec 14 13:06:46 2026] 127.0.0.1:65402 Accepted
+[Mon Dec 14 13:06:46 2026] 127.0.0.1:54682 [419]: POST /api.php?action=login
+[Mon Dec 14 13:06:46 2026] 127.0.0.1:54682 Closing
+[Mon Dec 14 13:06:53 2026] 127.0.0.1:65402 [200]: GET /admin-dashboard.php
+[Mon Dec 14 13:06:53 2026] 127.0.0.1:65402 Closing
+[Mon Dec 14 13:06:53 2026] 127.0.0.1:52158 Accepted
+[Mon Dec 14 13:06:53 2026] 127.0.0.1:53866 Accepted
+[Mon Dec 14 13:06:53 2026] 127.0.0.1:53866 [200]: GET /style.css
+[Mon Dec 14 13:06:53 2026] 127.0.0.1:52158 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:06:53 2026] 127.0.0.1:52158 Closing
+[Mon Dec 14 13:06:53 2026] 127.0.0.1:53866 Closing
+[Mon Dec 14 13:06:53 2026] 127.0.0.1:53897 Accepted
+[Mon Dec 14 13:06:53 2026] 127.0.0.1:50428 Accepted
+[Mon Dec 14 13:07:04 2026] 127.0.0.1:50428 [200]: GET /api.php?action=admin-summary
+[Mon Dec 14 13:07:04 2026] 127.0.0.1:50428 Closing
+[Mon Dec 14 13:07:04 2026] 127.0.0.1:61908 Accepted
+[Mon Dec 14 13:07:10 2026] 127.0.0.1:53897 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 13:07:10 2026] 127.0.0.1:53897 Closing
+[Mon Dec 14 13:07:10 2026] 127.0.0.1:52165 Accepted
+[Mon Dec 14 13:07:17 2026] 127.0.0.1:61908 [200]: GET /api.php?action=admin-claims
+[Mon Dec 14 13:07:17 2026] 127.0.0.1:61908 Closing
+[Mon Dec 14 13:07:17 2026] 127.0.0.1:57544 Accepted
+[Mon Dec 14 13:07:23 2026] PHP Notice:  tempnam(): file created in the system's temporary directory in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 809
+[Mon Dec 14 13:07:23 2026] Random Forest matching failed: Could not create a temporary image file.
+[Mon Dec 14 13:07:23 2026] 127.0.0.1:52165 [200]: GET /api.php?action=admin-smart-matches
+[Mon Dec 14 13:07:23 2026] 127.0.0.1:52165 Closing
+[Mon Dec 14 13:07:23 2026] 127.0.0.1:52956 Accepted
+[Mon Dec 14 13:07:37 2026] 127.0.0.1:57544 [200]: GET /browse-items.php
+[Mon Dec 14 13:07:37 2026] 127.0.0.1:57544 Closing
+[Mon Dec 14 13:07:37 2026] 127.0.0.1:49178 Accepted
+[Mon Dec 14 13:07:37 2026] 127.0.0.1:52956 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:07:51 2026] 127.0.0.1:49178 [200]: GET /browse-items.php
+[Mon Dec 14 13:07:51 2026] 127.0.0.1:49178 Closing
+[Mon Dec 14 13:07:51 2026] 127.0.0.1:52956 Closing
+[Mon Dec 14 13:07:51 2026] 127.0.0.1:53925 Accepted
+[Mon Dec 14 13:07:51 2026] 127.0.0.1:59687 Accepted
+[Mon Dec 14 13:07:51 2026] 127.0.0.1:59687 [200]: GET /style.css
+[Mon Dec 14 13:07:51 2026] 127.0.0.1:53925 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:07:51 2026] 127.0.0.1:53925 Closing
+[Mon Dec 14 13:07:51 2026] 127.0.0.1:59687 Closing
+[Mon Dec 14 13:07:52 2026] 127.0.0.1:63563 Accepted
+[Mon Dec 14 13:08:02 2026] 127.0.0.1:63563 [200]: GET /api.php?action=admin-browse-summary
+[Mon Dec 14 13:08:02 2026] 127.0.0.1:63563 Closing
+[Mon Dec 14 13:08:02 2026] 127.0.0.1:56244 Accepted
+[Mon Dec 14 13:08:02 2026] 127.0.0.1:50488 Accepted
+[Mon Dec 14 13:08:02 2026] 127.0.0.1:56244 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:08:23 2026] 127.0.0.1:50488 [200]: GET /api.php?action=browse&q=&type=
+[Mon Dec 14 13:08:23 2026] 127.0.0.1:50488 Closing
+[Mon Dec 14 13:08:23 2026] 127.0.0.1:56244 Closing
+[Mon Dec 14 13:08:23 2026] 127.0.0.1:56860 Accepted
+[Mon Dec 14 13:08:28 2026] 127.0.0.1:56860 [200]: GET /admin-claims.php
+[Mon Dec 14 13:08:28 2026] 127.0.0.1:56860 Closing
+[Mon Dec 14 13:08:28 2026] 127.0.0.1:56748 Accepted
+[Mon Dec 14 13:08:28 2026] 127.0.0.1:62624 Accepted
+[Mon Dec 14 13:08:35 2026] 127.0.0.1:56748 [200]: GET /api.php?action=image&imageId=3
+[Mon Dec 14 13:08:35 2026] 127.0.0.1:56748 Closing
+[Mon Dec 14 13:08:35 2026] 127.0.0.1:57699 Accepted
+[Mon Dec 14 13:08:51 2026] 127.0.0.1:62624 [200]: GET /api.php?action=image&imageId=2
+[Mon Dec 14 13:08:51 2026] 127.0.0.1:62624 Closing
+[Mon Dec 14 13:08:51 2026] 127.0.0.1:50867 Accepted
+[Mon Dec 14 13:09:06 2026] 127.0.0.1:57699 [200]: GET /api.php?action=image&imageId=1
+[Mon Dec 14 13:09:06 2026] 127.0.0.1:57699 Closing
+[Mon Dec 14 13:09:06 2026] 127.0.0.1:58046 Accepted
+[Mon Dec 14 13:09:06 2026] 127.0.0.1:50867 [200]: GET /style.css
+[Mon Dec 14 13:09:06 2026] 127.0.0.1:57075 Accepted
+[Mon Dec 14 13:09:06 2026] 127.0.0.1:58046 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:09:06 2026] 127.0.0.1:56525 Accepted
+[Mon Dec 14 13:09:12 2026] 127.0.0.1:57075 [200]: POST /api.php?action=login
+[Mon Dec 14 13:09:13 2026] 127.0.0.1:57075 Closing
+[Mon Dec 14 13:09:13 2026] 127.0.0.1:58046 Closing
+[Mon Dec 14 13:09:13 2026] 127.0.0.1:56525 [419]: POST /api.php?action=login
+[Mon Dec 14 13:09:13 2026] 127.0.0.1:56525 Closing
+[Mon Dec 14 13:09:13 2026] 127.0.0.1:50867 Closing
+[Mon Dec 14 13:09:13 2026] 127.0.0.1:55269 Accepted
+[Mon Dec 14 13:09:21 2026] 127.0.0.1:55269 [200]: GET /admin-dashboard.php
+[Mon Dec 14 13:09:22 2026] 127.0.0.1:55269 Closing
+[Mon Dec 14 13:09:22 2026] 127.0.0.1:51328 Accepted
+[Mon Dec 14 13:09:22 2026] 127.0.0.1:60113 Accepted
+[Mon Dec 14 13:09:22 2026] 127.0.0.1:51328 [200]: GET /style.css
+[Mon Dec 14 13:09:22 2026] 127.0.0.1:64077 Accepted
+[Mon Dec 14 13:09:22 2026] 127.0.0.1:60113 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:09:22 2026] 127.0.0.1:55879 Accepted
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:64077 [200]: GET /api.php?action=admin-claims
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:64077 Closing
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:60113 Closing
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:55879 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:51328 Closing
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:55879 Closing
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:55486 Accepted
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:55486 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:55486 Closing
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:52832 Accepted
+[Mon Dec 14 13:09:28 2026] 127.0.0.1:57799 Accepted
+[Mon Dec 14 13:09:31 2026] 127.0.0.1:52832 [200]: GET /api.php?action=admin-summary
+[Mon Dec 14 13:09:31 2026] 127.0.0.1:52832 Closing
+[Mon Dec 14 13:09:31 2026] 127.0.0.1:63186 Accepted
+[Mon Dec 14 13:09:37 2026] 127.0.0.1:57799 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 13:09:37 2026] 127.0.0.1:57799 Closing
+[Mon Dec 14 13:09:37 2026] 127.0.0.1:49814 Accepted
+[Mon Dec 14 13:09:44 2026] 127.0.0.1:63186 [200]: GET /api.php?action=admin-claims
+[Mon Dec 14 13:09:44 2026] 127.0.0.1:63186 Closing
+[Mon Dec 14 13:09:44 2026] 127.0.0.1:61994 Accepted
+[Mon Dec 14 13:09:49 2026] PHP Notice:  tempnam(): file created in the system's temporary directory in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 809
+[Mon Dec 14 13:09:49 2026] Random Forest matching failed: Could not create a temporary image file.
+[Mon Dec 14 13:09:49 2026] 127.0.0.1:49814 [200]: GET /api.php?action=admin-smart-matches
+[Mon Dec 14 13:09:49 2026] 127.0.0.1:49814 Closing
+[Mon Dec 14 13:09:55 2026] 127.0.0.1:61994 [200]: GET /admin-monthly-report.php
+[Mon Dec 14 13:09:55 2026] 127.0.0.1:61994 Closing
+[Mon Dec 14 13:09:58 2026] 127.0.0.1:55267 Accepted
+[Mon Dec 14 13:09:59 2026] 127.0.0.1:63542 Accepted
+[Mon Dec 14 13:09:59 2026] 127.0.0.1:55267 [200]: GET /style.css
+[Mon Dec 14 13:09:59 2026] 127.0.0.1:55267 Closing
+[Mon Dec 14 13:10:00 2026] 127.0.0.1:63542 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:10:00 2026] 127.0.0.1:63542 Closing
+[Mon Dec 14 13:10:04 2026] 127.0.0.1:53082 Accepted
+[Mon Dec 14 13:10:04 2026] 127.0.0.1:62504 Accepted
+[Mon Dec 14 13:10:19 2026] 127.0.0.1:53082 [200]: GET /api.php?action=admin-monthly-report&period=both&type=all&claim=all
+[Mon Dec 14 13:10:19 2026] 127.0.0.1:53082 Closing
+[Mon Dec 14 13:10:19 2026] 127.0.0.1:54284 Accepted
+[Mon Dec 14 13:10:19 2026] 127.0.0.1:62504 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:10:23 2026] 127.0.0.1:54284 [200]: GET /report-item.php
+[Mon Dec 14 13:10:23 2026] 127.0.0.1:54284 Closing
+[Mon Dec 14 13:10:23 2026] 127.0.0.1:62504 Closing
+[Mon Dec 14 13:10:24 2026] 127.0.0.1:58853 Accepted
+[Mon Dec 14 13:10:24 2026] 127.0.0.1:55293 Accepted
+[Mon Dec 14 13:10:24 2026] 127.0.0.1:55293 [200]: GET /style.css
+[Mon Dec 14 13:10:24 2026] 127.0.0.1:58853 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:10:24 2026] 127.0.0.1:58853 Closing
+[Mon Dec 14 13:10:24 2026] 127.0.0.1:55293 Closing
+[Mon Dec 14 13:10:24 2026] 127.0.0.1:60824 Accepted
+[Mon Dec 14 13:10:24 2026] 127.0.0.1:60824 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:10:24 2026] 127.0.0.1:60824 Closing
+[Mon Dec 14 13:10:25 2026] 127.0.0.1:61261 Accepted
+[Mon Dec 14 13:10:34 2026] 127.0.0.1:61261 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 13:10:34 2026] 127.0.0.1:61261 Closing
+[Mon Dec 14 13:15:21 2026] 127.0.0.1:50408 Accepted
+[Mon Dec 14 13:15:21 2026] 127.0.0.1:50408 [200]: GET /register.html
+[Mon Dec 14 13:15:21 2026] 127.0.0.1:50408 Closing
+[Mon Dec 14 13:15:25 2026] 127.0.0.1:59448 Accepted
+[Mon Dec 14 13:15:25 2026] 127.0.0.1:59448 [200]: GET /style.css
+[Mon Dec 14 13:15:25 2026] 127.0.0.1:59448 Closing
+[Mon Dec 14 13:15:26 2026] 127.0.0.1:54836 Accepted
+[Mon Dec 14 13:15:26 2026] 127.0.0.1:54836 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:15:26 2026] 127.0.0.1:54836 Closing
+[Mon Dec 14 13:15:26 2026] 127.0.0.1:50889 Accepted
+[Mon Dec 14 13:15:28 2026] 127.0.0.1:50889 [200]: GET /api.php?action=current
+[Mon Dec 14 13:15:28 2026] 127.0.0.1:50889 Closing
+[Mon Dec 14 13:15:28 2026] 127.0.0.1:53184 Accepted
+[Mon Dec 14 13:15:28 2026] 127.0.0.1:53184 [404]: GET /favicon.ico - No such file or directory
+[Mon Dec 14 13:15:28 2026] 127.0.0.1:53184 Closing
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:61872 Accepted
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:61872 [200]: GET /index.html
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:61872 Closing
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:62743 Accepted
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:62743 [200]: GET /style.css
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:62743 Closing
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:63316 Accepted
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:63316 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:63316 Closing
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:60764 Accepted
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:60764 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:60764 Closing
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:51967 Accepted
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:51967 [200]: GET /api.php?action=current
+[Mon Dec 14 13:15:41 2026] 127.0.0.1:51967 Closing
+[Mon Dec 14 13:17:10 2026] 127.0.0.1:54898 Accepted
+[Mon Dec 14 13:17:10 2026] 127.0.0.1:51455 Accepted
+[Mon Dec 14 13:17:30 2026] 127.0.0.1:54898 [200]: GET /api.php?action=image&id=3
+[Mon Dec 14 13:17:30 2026] 127.0.0.1:54898 Closing
+[Mon Dec 14 13:17:30 2026] 127.0.0.1:50409 Accepted
+[Mon Dec 14 13:17:39 2026] 127.0.0.1:51455 [200]: GET /api.php?action=image&id=4
+[Mon Dec 14 13:17:39 2026] 127.0.0.1:51455 Closing
+[Mon Dec 14 13:17:40 2026] 127.0.0.1:52011 Accepted
+[Mon Dec 14 13:17:53 2026] 127.0.0.1:50409 [200]: GET /api.php?action=image&id=5
+[Mon Dec 14 13:17:53 2026] 127.0.0.1:50409 Closing
+[Mon Dec 14 13:17:53 2026] 127.0.0.1:62954 Accepted
+[Mon Dec 14 13:18:18 2026] 127.0.0.1:52011 [200]: GET /browse-items.php
+[Mon Dec 14 13:18:18 2026] 127.0.0.1:52011 Closing
+[Mon Dec 14 13:18:22 2026] 127.0.0.1:62954 [200]: GET /admin-dashboard.php
+[Mon Dec 14 13:18:22 2026] 127.0.0.1:62954 Closing
+[Mon Dec 14 13:18:35 2026] 127.0.0.1:63685 Accepted
+[Mon Dec 14 13:18:37 2026] 127.0.0.1:53131 Accepted
+[Mon Dec 14 13:18:37 2026] 127.0.0.1:62962 Accepted
+[Mon Dec 14 13:18:38 2026] 127.0.0.1:63685 [200]: GET /style.css
+[Mon Dec 14 13:18:38 2026] 127.0.0.1:63685 Closing
+[Mon Dec 14 13:18:40 2026] 127.0.0.1:53131 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:18:40 2026] 127.0.0.1:53131 Closing
+[Mon Dec 14 13:18:58 2026] 127.0.0.1:62962 [200]: GET /api.php?action=admin-summary
+[Mon Dec 14 13:18:58 2026] 127.0.0.1:62962 Closing
+[Mon Dec 14 13:18:58 2026] 127.0.0.1:51422 Accepted
+[Mon Dec 14 13:18:58 2026] 127.0.0.1:63954 Accepted
+[Mon Dec 14 13:19:03 2026] 127.0.0.1:51422 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 13:19:03 2026] 127.0.0.1:51422 Closing
+[Mon Dec 14 13:19:03 2026] 127.0.0.1:65528 Accepted
+[Mon Dec 14 13:19:05 2026] 127.0.0.1:63954 [200]: GET /api.php?action=admin-claims
+[Mon Dec 14 13:19:05 2026] 127.0.0.1:63954 Closing
+[Mon Dec 14 13:19:08 2026] PHP Notice:  tempnam(): file created in the system's temporary directory in C:\Users\ASHBUHAIN\Desktop\New folder (4)\campus-finds\app.php on line 809
+[Mon Dec 14 13:19:08 2026] Random Forest matching failed: Could not create a temporary image file.
+[Mon Dec 14 13:19:08 2026] 127.0.0.1:65528 [200]: GET /api.php?action=admin-smart-matches
+[Mon Dec 14 13:19:08 2026] 127.0.0.1:65528 Closing
+[Mon Dec 14 13:20:21 2026] 127.0.0.1:53758 Accepted
+[Mon Dec 14 13:20:24 2026] 127.0.0.1:53758 [200]: GET /admin-history.php
+[Mon Dec 14 13:20:24 2026] 127.0.0.1:53758 Closing
+[Mon Dec 14 13:20:24 2026] 127.0.0.1:55546 Accepted
+[Mon Dec 14 13:20:24 2026] 127.0.0.1:55546 [200]: GET /style.css
+[Mon Dec 14 13:20:24 2026] 127.0.0.1:54263 Accepted
+[Mon Dec 14 13:20:24 2026] 127.0.0.1:54263 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:20:24 2026] 127.0.0.1:55546 Closing
+[Mon Dec 14 13:20:24 2026] 127.0.0.1:54263 Closing
+[Mon Dec 14 13:20:24 2026] 127.0.0.1:65220 Accepted
+[Mon Dec 14 13:20:24 2026] 127.0.0.1:62682 Accepted
+[Mon Dec 14 13:20:27 2026] 127.0.0.1:65220 [200]: GET /api.php?action=admin-history
+[Mon Dec 14 13:20:27 2026] 127.0.0.1:65220 Closing
+[Mon Dec 14 13:20:27 2026] 127.0.0.1:62682 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:20:27 2026] 127.0.0.1:62682 Closing
+[Mon Dec 14 13:21:16 2026] 127.0.0.1:49405 Accepted
+[Mon Dec 14 13:21:17 2026] 127.0.0.1:49405 [200]: GET /admin-monthly-report.php
+[Mon Dec 14 13:21:17 2026] 127.0.0.1:49405 Closing
+[Mon Dec 14 13:21:17 2026] 127.0.0.1:55767 Accepted
+[Mon Dec 14 13:21:17 2026] 127.0.0.1:61610 Accepted
+[Mon Dec 14 13:21:18 2026] 127.0.0.1:55767 [200]: GET /admin-accounts.php
+[Mon Dec 14 13:21:18 2026] 127.0.0.1:55767 Closing
+[Mon Dec 14 13:21:18 2026] 127.0.0.1:61610 [200]: GET /style.css
+[Mon Dec 14 13:21:18 2026] 127.0.0.1:58647 Accepted
+[Mon Dec 14 13:21:18 2026] 127.0.0.1:58647 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:21:18 2026] 127.0.0.1:61610 Closing
+[Mon Dec 14 13:21:18 2026] 127.0.0.1:58647 Closing
+[Mon Dec 14 13:21:18 2026] 127.0.0.1:65507 Accepted
+[Mon Dec 14 13:21:19 2026] 127.0.0.1:65507 [200]: GET /api.php?action=admin-summary
+[Mon Dec 14 13:21:19 2026] 127.0.0.1:65507 Closing
+[Mon Dec 14 13:21:20 2026] 127.0.0.1:56274 Accepted
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:56274 [200]: GET /report-item.php
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:56274 Closing
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:51461 Accepted
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:51461 [200]: GET /style.css
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:52100 Accepted
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:52100 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:51461 Closing
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:52100 Closing
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:64165 Accepted
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:64165 [404]: GET /assets/cvsu-logo-transparent.png - No such file or directory
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:64165 Closing
+[Mon Dec 14 13:21:22 2026] 127.0.0.1:60345 Accepted
+[Mon Dec 14 13:21:23 2026] 127.0.0.1:60345 [200]: GET /api.php?action=admin-items
+[Mon Dec 14 13:21:23 2026] 127.0.0.1:60345 Closing
