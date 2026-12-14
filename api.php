@@ -499,7 +499,7 @@ if ($method === 'GET' && $action === 'image') {
     if ($method === 'GET' && $action === 'admin-smart-matches') {
         campus_require_api_role('admin');
         $items = campus_db()->query(
-            "SELECT id, item_type, title, category, description, location, incident_date
+            "SELECT id, item_type, title, category, brand, description, location, incident_date
              FROM items
              WHERE status IN ('pending', 'published')
              ORDER BY created_at DESC, id DESC
@@ -508,8 +508,8 @@ if ($method === 'GET' && $action === 'image') {
         campus_json([
             'matches' => campus_ml_rank_item_matches($items),
             'model' => [
-                'name' => 'Local TF-IDF lost/found matcher',
-                'version' => '1.0',
+                'name' => 'Local Random Forest and MobileNet lost/found matcher',
+                'version' => '1.1',
                 'note' => 'Suggestions are not proof of ownership. School Admin must verify each match.',
             ],
         ]);
@@ -1085,6 +1085,7 @@ if ($method === 'GET' && $action === 'image') {
         $type = campus_input_text($input, 'itemType');
         $title = trim(campus_input_text($input, 'title'));
         $category = trim(campus_input_text($input, 'category'));
+        $brand = trim(campus_input_text($input, 'brand'));
         $description = trim(campus_input_text($input, 'description'));
         $location = trim(campus_input_text($input, 'location'));
         $incidentDate = campus_input_text($input, 'incidentDate');
@@ -1097,6 +1098,7 @@ if ($method === 'GET' && $action === 'image') {
             !in_array($type, ['lost', 'found'], true)
             || strlen($title) < 3 || strlen($title) > 120
             || !in_array($category, $categories, true)
+            || strlen($brand) > 100
             || strlen($description) < 15 || strlen($description) > 2000
             || $location === '' || strlen($location) > 160
             || !$validDate || $validDate->format('Y-m-d') !== $incidentDate
@@ -1143,9 +1145,9 @@ if ($method === 'GET' && $action === 'image') {
         try {
             $trackingNumberPlaceholder = 'PENDING-' . bin2hex(random_bytes(8));
             $insertItemSql = "INSERT INTO items
-                    (reporter_id, item_type, title, category, description, location, incident_date, incident_time, tracking_number, status)
+                    (reporter_id, item_type, title, category, brand, description, location, incident_date, incident_time, tracking_number, status)
                  VALUES
-                    (:reporter_id, :item_type, :title, :category, :description, :location, :incident_date, :incident_time, :tracking_number, 'published')"
+                    (:reporter_id, :item_type, :title, :category, :brand, :description, :location, :incident_date, :incident_time, :tracking_number, 'published')"
                 . (campus_db_driver() === 'pgsql' ? ' RETURNING id' : '');
             $statement = $database->prepare($insertItemSql);
             $statement->execute([
@@ -1153,6 +1155,7 @@ if ($method === 'GET' && $action === 'image') {
                 'item_type' => $type,
                 'title' => $title,
                 'category' => $category,
+                'brand' => $brand !== '' ? $brand : null,
                 'description' => $description,
                 'location' => $location,
                 'incident_date' => $incidentDate,
@@ -1212,6 +1215,28 @@ if ($method === 'GET' && $action === 'image') {
             'itemId' => $itemId,
             'trackingNumber' => $trackingNumber,
         ], 201);
+    }
+    if ($action === 'admin-update-item-brand') {
+        campus_require_api_role('admin');
+        $itemId = filter_var($input['itemId'] ?? null, FILTER_VALIDATE_INT);
+        $brand = trim(campus_input_text($input, 'brand'));
+        if (!$itemId || $itemId < 1 || strlen($brand) > 100) {
+            campus_json(['error' => 'Enter a valid item and brand.'], 422);
+        }
+
+        $database = campus_db();
+        $itemExists = $database->prepare('SELECT id FROM items WHERE id = :id');
+        $itemExists->execute(['id' => $itemId]);
+        if ($itemExists->fetchColumn() === false) {
+            campus_json(['error' => 'This item report is unavailable.'], 404);
+        }
+
+        $updateBrand = $database->prepare('UPDATE items SET brand = :brand WHERE id = :id');
+        $updateBrand->execute([
+            'brand' => $brand !== '' ? $brand : null,
+            'id' => $itemId,
+        ]);
+        campus_json(['message' => 'Brand saved. Match suggestions are being refreshed.']);
     }
 if ($action === 'delete-item-image') {
     $admin = campus_require_api_role('admin');

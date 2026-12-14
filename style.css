@@ -19,12 +19,14 @@
 }
 
 .campus-chat {
-  position: fixed;
-  z-index: 1000;
-  right: 22px;
-  bottom: 22px;
+  position: fixed !important;
+  z-index: 1000 !important;
+  top: auto !important;
+  right: 22px !important;
+  bottom: 22px !important;
+  left: auto !important;
   display: flex;
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: flex-end;
   gap: 10px;
   font-size: 12px;
@@ -210,8 +212,8 @@
 
 @media (max-width: 600px) {
   .campus-chat {
-    right: 12px;
-    bottom: 12px;
+    right: 12px !important;
+    bottom: 12px !important;
   }
 
   .campus-chat-panel {
@@ -4935,6 +4937,10 @@ input {
 
 .admin-item-report-body .report-page {
   width: min(100%, 1120px);
+}
+
+.admin-item-report-body .report-start-layout {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (max-width: 700px) {

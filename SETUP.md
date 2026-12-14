@@ -138,31 +138,15 @@ The app creates its MySQL tables automatically. Photos are stored as validated i
 
 The **Browse lost and found** page also supports AI-assisted image search with up to 10 JPEG, PNG, or WebP photos (20 MB combined). Because these photos are sent as base64 JSON, configure PHP with `post_max_size` of at least `32M` and `memory_limit` of at least `128M` in `php.ini` so the full 20 MB combined search limit can be accepted. Restart the PHP server after changing `php.ini`.
 
-### Optional AI photo search
+### AI photo search
 
-The Browse lost and found page can use Google Gemini to identify an item from selected photos, then search reviewed reports using the suggested item name. The user can edit the search term and verify the results. Photos are sent to Google's Gemini API only after the user clicks **Search with AI**.
-
-Create a Gemini API key in Google AI Studio and configure it on the PHP server as `CAMPUS_FINDS_GEMINI_API_KEY`. For a local PowerShell session, enter it at the masked prompt before starting PHP:
-
-```powershell
-$secureKey = Read-Host 'Gemini API key' -AsSecureString
-$keyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
-try {
-  $env:CAMPUS_FINDS_GEMINI_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($keyPointer)
-  & 'C:\xampp\php\php.exe' -S 127.0.0.1:8000
-} finally {
-  Remove-Item Env:CAMPUS_FINDS_GEMINI_API_KEY -ErrorAction SilentlyContinue
-  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($keyPointer)
-}
-```
-
-Keep the key in the hosting provider's private environment settings on a deployed site. Never place it in browser code or commit it to source control. If no key is configured, report submission and photo uploads continue to work; only AI suggestions are unavailable.
+External AI photo search is not enabled. Students can still upload report photos, and the local lost/found matcher can compare report images without sending them to an external AI API.
 
 ### Local machine-learning match suggestions
 
-The School Admin dashboard now includes **Smart match suggestions**. It compares active lost and found reports using a local TF-IDF text model with cosine similarity. Titles, categories, descriptions, locations, and incident dates contribute to a score from 0 to 100. The model runs inside PHP, requires no API key, and does not send report text to an outside service.
+The School Admin dashboard includes **Smart match suggestions**. It uses a local Random Forest model and MobileNet image embeddings to compare report text, category, location, date, image, and known attributes. TF-IDF text matching is used as a fallback if local model inference is unavailable. No external AI API or API key is used.
 
-The feature is an assistant, not an automatic decision-maker. It only ranks possible pairs; School Admin must still inspect the report and verify ownership evidence. As more reports are collected, the scoring can later be upgraded to a supervised model trained from confirmed matches and rejected suggestions.
+The optional **Brand** field helps compare reports. Admins can also enter or correct brands directly in each match suggestion. When both reports have known but different brands, the suggestion score is capped below medium confidence; an unknown brand is not guessed. Suggestions are not proof of ownership and must be verified by School Admin. The current model has a small labeled dataset, so its score is an estimate and can produce false matches.
 
 Student pages: `student-overview.php`, `browse-items.php`, `report-item.php`, `item-details.php?id=ITEM_ID`, `my-reports.php`, and `student-profile.php`. Admin moderation and registered accounts are in `admin-dashboard.php`.
 

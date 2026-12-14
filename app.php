@@ -87,6 +87,7 @@ function campus_db(): PDO
             item_type VARCHAR(20) NOT NULL,
             title VARCHAR(255) NOT NULL,
             category VARCHAR(100) NOT NULL,
+            brand VARCHAR(100) NULL,
             description TEXT NOT NULL,
             location VARCHAR(255) NOT NULL,
             incident_date DATE NOT NULL,
@@ -106,6 +107,10 @@ function campus_db(): PDO
     $itemTimeColumn = $database->query("SHOW COLUMNS FROM items LIKE 'incident_time'")->fetch();
     if (!$itemTimeColumn) {
         $database->exec('ALTER TABLE items ADD COLUMN incident_time TIME NULL AFTER incident_date');
+    }
+    $itemBrandColumn = $database->query("SHOW COLUMNS FROM items LIKE 'brand'")->fetch();
+    if (!$itemBrandColumn) {
+        $database->exec('ALTER TABLE items ADD COLUMN brand VARCHAR(100) NULL AFTER category');
     }
     foreach (['received_by', 'surrendered_by'] as $custodyColumn) {
         $column = $database->query("SHOW COLUMNS FROM items LIKE '{$custodyColumn}'")->fetch();
@@ -374,6 +379,7 @@ function campus_postgres_db(): PDO
             item_type VARCHAR(20) NOT NULL CHECK (item_type IN ('lost', 'found')),
             title VARCHAR(255) NOT NULL,
             category VARCHAR(100) NOT NULL,
+            brand VARCHAR(100) NULL,
             description TEXT NOT NULL,
             location VARCHAR(255) NOT NULL,
             incident_date DATE NOT NULL,
@@ -556,6 +562,8 @@ function campus_postgres_db(): PDO
         $database->exec('ALTER TABLE items ADD CONSTRAINT items_tracking_number_unique UNIQUE (tracking_number)');
     }
     $database->exec("ALTER TABLE pending_registrations ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'student'");
+    $database->exec('ALTER TABLE items ADD COLUMN IF NOT EXISTS brand VARCHAR(100) NULL');
+
 
     $userRoleConstraint = $database->query(
         "SELECT pg_get_constraintdef(oid)
@@ -781,6 +789,7 @@ function campus_ml_pair_score(array $lost, array $found, array $vectors, array $
     $sameCategory = strcasecmp((string) $lost['category'], (string) $found['category']) === 0;
     $daysApart = campus_ml_days_apart((string) $lost['incident_date'], (string) $found['incident_date']);
     $cosine = campus_ml_cosine_similarity($vectors[$lostId] ?? [], $vectors[$foundId] ?? [], $idf);
+    $brandMatch = campus_rf_brand_match($lost, $found);
 
     $score = $cosine * 45;
     $score += min(25, $titleOverlap * 25);
@@ -789,6 +798,9 @@ function campus_ml_pair_score(array $lost, array $found, array $vectors, array $
     $score += $sameCategory ? 14 : 0;
     if ($daysApart !== null) {
         $score += $daysApart <= 2 ? 10 : ($daysApart <= 7 ? 7 : ($daysApart <= 30 ? 3 : 0));
+    }
+    if ($brandMatch === 0.0) {
+        $score = campus_rf_apply_brand_mismatch_cap((int) round($score), $brandMatch);
     }
 
     $reasons = [];
@@ -807,6 +819,9 @@ function campus_ml_pair_score(array $lost, array $found, array $vectors, array $
     if ($daysApart !== null && $daysApart <= 7) {
         $reasons[] = 'reported within ' . $daysApart . ' day' . ($daysApart === 1 ? '' : 's');
     }
+    if ($brandMatch === 0.0) {
+        $reasons[] = 'different brands (match score reduced)';
+    }
     if ($reasons === []) {
         $reasons[] = 'similar overall wording';
     }
@@ -820,6 +835,7 @@ function campus_ml_pair_score(array $lost, array $found, array $vectors, array $
             'id' => $lostId,
             'title' => (string) $lost['title'],
             'category' => (string) $lost['category'],
+            'brand' => (string) ($lost['brand'] ?? ''),
             'location' => (string) $lost['location'],
             'incident_date' => (string) $lost['incident_date'],
         ],
@@ -827,6 +843,7 @@ function campus_ml_pair_score(array $lost, array $found, array $vectors, array $
             'id' => $foundId,
             'title' => (string) $found['title'],
             'category' => (string) $found['category'],
+            'brand' => (string) ($found['brand'] ?? ''),
             'location' => (string) $found['location'],
             'incident_date' => (string) $found['incident_date'],
         ],
@@ -834,8 +851,8 @@ function campus_ml_pair_score(array $lost, array $found, array $vectors, array $
 }
 
 /**
- * Rank lost/found pairs with a local TF-IDF model. This is an unsupervised
- * text-matching model, so it needs no training dataset or external AI service.
+ * Rank lost/found pairs with local Random Forest and MobileNet models,
+ * falling back to TF-IDF text matching when local inference is unavailable.
  */
 
 function campus_ml_image_embeddings(array $items): array
@@ -1086,6 +1103,8 @@ function campus_ml_rank_item_matches(array $items, int $limit = 20): array
 
             $score = (int) round($probability * 100);
             $features = $pair['features'];
+            $brandMismatch = ($features['brand_match'] ?? null) === 0.0;
+            $score = campus_rf_apply_brand_mismatch_cap($score, $features['brand_match'] ?? null);
 
             $reasons = [];
 
@@ -1129,6 +1148,9 @@ function campus_ml_rank_item_matches(array $items, int $limit = 20): array
             if (($features['size_match'] ?? null) === 1.0) {
                 $reasons[] = 'same size';
             }
+            if ($brandMismatch) {
+                $reasons[] = 'different brands (match score reduced)';
+            }
 
             if ($reasons === []) {
                 $reasons[] = 'similar overall report details';
@@ -1144,6 +1166,7 @@ function campus_ml_rank_item_matches(array $items, int $limit = 20): array
                     'id' => (int) $pair['lost']['id'],
                     'title' => (string) $pair['lost']['title'],
                     'category' => (string) $pair['lost']['category'],
+                    'brand' => (string) ($pair['lost']['brand'] ?? ''),
                     'location' => (string) $pair['lost']['location'],
                     'incident_date' => (string) $pair['lost']['incident_date'],
                 ],
@@ -1151,6 +1174,7 @@ function campus_ml_rank_item_matches(array $items, int $limit = 20): array
                     'id' => (int) $pair['found']['id'],
                     'title' => (string) $pair['found']['title'],
                     'category' => (string) $pair['found']['category'],
+                    'brand' => (string) ($pair['found']['brand'] ?? ''),
                     'location' => (string) $pair['found']['location'],
                     'incident_date' => (string) $pair['found']['incident_date'],
                 ],
@@ -1312,6 +1336,7 @@ function campus_chat_widget(string $csrfToken): void
       (() => {
         const chat = document.querySelector("#campus-chat");
         if (!chat) return;
+        document.body.appendChild(chat);
         const toggle = chat.querySelector("#campus-chat-toggle");
         const panel = chat.querySelector("#campus-chat-panel");
         const close = chat.querySelector("#campus-chat-close");

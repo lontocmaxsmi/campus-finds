@@ -47,16 +47,17 @@ if ($isAdmin) {
               </div>
               <p class="report-type-prompt">Select an option above to open the report form</p>
             </section>
-            <aside class="report-guidance">
-              <span class="guide-shield" aria-hidden="true">â™§</span>
-              <h2>Keep your report safe</h2>
-              <ul>
-                <li>Do not post passwords or full card/ID numbers.</li>
-                <li>Specific proof of ownership should be sent privately through a claim.</li>
-                <li>New reports appear in student browse right away. Do not include private information.</li>
-                <li>Bring your student ID when coordinating an item return.</li>
-              </ul>
-            </aside>
+            <?php if (!$isAdmin): ?>
+              <aside class="report-guidance">
+                <h2>Keep your report safe</h2>
+                <ul>
+                  <li>Do not post passwords or full card/ID numbers.</li>
+                  <li>Specific proof of ownership should be sent privately through a claim.</li>
+                  <li>New reports appear in student browse right away. Do not include private information.</li>
+                  <li>Bring your student ID when coordinating an item return.</li>
+                </ul>
+              </aside>
+            <?php endif; ?>
           </div>
           <form class="profile-card report-form<?= $isAdmin ? ' admin-item-report-form' : '' ?>" id="report-form" hidden>
             <input id="item-type" name="itemType" type="hidden" value="">
@@ -68,6 +69,11 @@ if ($isAdmin) {
               <div class="field">
                 <label for="item-title">Item name</label>
                 <input id="item-title" name="title" type="text" maxlength="120" placeholder="e.g. Green water bottle" required>
+              </div>
+              <div class="field">
+                <label for="item-brand">Brand <span class="field-optional">(optional)</span></label>
+                <input id="item-brand" name="brand" type="text" maxlength="100" placeholder="e.g. Adidas">
+                <p class="field-hint">Enter the brand only if you know it. Leave blank if it is unknown; the matcher will not guess.</p>
               </div>
               <div class="report-form-grid">
                 <div class="field">
@@ -173,7 +179,7 @@ if ($isAdmin) {
         </section>
         <footer class="dashboard-footer">
           <span>Campus Finds · A service for the CvSU Cavite City Campus community</span>
-          <span>Reports and images are stored in the campus database.</span>
+          <?php if (!$isAdmin): ?><span>Reports and images are stored in the campus database.</span><?php endif; ?>
         </footer>
       </div>
     </main>

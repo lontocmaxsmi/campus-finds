@@ -53,24 +53,22 @@ if __name__ == "__main__":
         embeddings = {}
 
         for item_id, image_list in image_paths.items():
-    if isinstance(image_list, str):
-        image_list = [image_list]
+            if isinstance(image_list, str):
+                image_list = [image_list]
 
-    image_embeddings = [
-        get_image_embedding(interpreter, image_path)
-        for image_path in image_list
-    ]
+            image_embeddings = [
+                get_image_embedding(interpreter, image_path)
+                for image_path in image_list
+            ]
 
-    combined_embedding = np.mean(image_embeddings, axis=0)
+            combined_embedding = np.mean(image_embeddings, axis=0)
+            norm = np.linalg.norm(combined_embedding)
 
-    norm = np.linalg.norm(combined_embedding)
+            if norm == 0:
+                raise ValueError(f"Empty combined embedding for item {item_id}.")
 
-    if norm == 0:
-        raise ValueError(f"Empty combined embedding for item {item_id}.")
-
-    combined_embedding = combined_embedding / norm
-
-    embeddings[str(item_id)] = combined_embedding.tolist()
+            combined_embedding = combined_embedding / norm
+            embeddings[str(item_id)] = combined_embedding.tolist()
 
         print(json.dumps({"embeddings": embeddings}))
 

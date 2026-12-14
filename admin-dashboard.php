@@ -475,7 +475,9 @@ async function openItemPhotoManager(item) {
       link.textContent = `${item.title || "Untitled report"} (${typeLabel})`;
       const details = document.createElement("small");
       details.textContent = [item.category, item.location, item.incident_date].filter(Boolean).join(" · ");
-      wrapper.append(link, details);
+      const brand = document.createElement("small");
+      brand.textContent = item.brand ? `Brand: ${item.brand}` : "Brand not specified";
+      wrapper.append(link, details, brand);
       return wrapper;
     }
 
