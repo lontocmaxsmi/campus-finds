@@ -1193,6 +1193,111 @@ function campus_csrf_token(): string
     return $_SESSION['csrf_token'];
 }
 
+function campus_chat_widget(string $csrfToken): void
+{
+    ?>
+    <aside class="campus-chat" id="campus-chat" aria-label="Campus Finds assistant">
+      <button type="button" class="campus-chat-toggle" id="campus-chat-toggle" aria-expanded="false" aria-controls="campus-chat-panel">
+        <span class="campus-chat-toggle-icon" aria-hidden="true">✦</span>
+        <span>Ask Campus Finds</span>
+      </button>
+      <section class="campus-chat-panel" id="campus-chat-panel" hidden>
+        <header class="campus-chat-header">
+          <div class="campus-chat-avatar" aria-hidden="true">✦</div>
+          <div>
+            <strong>Campus Finds Assistant</strong>
+            <span>Lost and found help</span>
+          </div>
+          <button type="button" class="campus-chat-close" id="campus-chat-close" aria-label="Close chat">×</button>
+        </header>
+        <div class="campus-chat-messages" id="campus-chat-messages" aria-live="polite">
+          <div class="campus-chat-message bot">
+            <div class="campus-chat-bubble">Hi! I can help you report, find, or claim an item. What do you need help with?</div>
+          </div>
+        </div>
+        <div class="campus-chat-prompts" id="campus-chat-prompts">
+          <button type="button" data-chat-prompt="How do I report a lost item?">Report a lost item</button>
+          <button type="button" data-chat-prompt="How do I claim a found item?">Claim a found item</button>
+          <button type="button" data-chat-prompt="Show my recent claim status">My claim status</button>
+        </div>
+        <form class="campus-chat-form" id="campus-chat-form">
+          <label class="sr-only" for="campus-chat-input">Message the assistant</label>
+          <input id="campus-chat-input" type="text" maxlength="500" autocomplete="off" placeholder="Ask about lost and found..." required>
+          <button type="submit" aria-label="Send message">➤</button>
+        </form>
+      </section>
+    </aside>
+    <script>
+      (() => {
+        const chat = document.querySelector("#campus-chat");
+        if (!chat) return;
+        const toggle = chat.querySelector("#campus-chat-toggle");
+        const panel = chat.querySelector("#campus-chat-panel");
+        const close = chat.querySelector("#campus-chat-close");
+        const form = chat.querySelector("#campus-chat-form");
+        const input = chat.querySelector("#campus-chat-input");
+        const messages = chat.querySelector("#campus-chat-messages");
+        const prompts = chat.querySelector("#campus-chat-prompts");
+        const csrfToken = <?= json_encode($csrfToken, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
+        const setOpen = (open) => {
+          panel.hidden = !open;
+          toggle.setAttribute("aria-expanded", String(open));
+          if (open) input.focus();
+        };
+        const appendMessage = (text, sender) => {
+          const row = document.createElement("div");
+          row.className = `campus-chat-message ${sender}`;
+          const bubble = document.createElement("div");
+          bubble.className = "campus-chat-bubble";
+          bubble.textContent = text;
+          row.append(bubble);
+          messages.append(row);
+          messages.scrollTop = messages.scrollHeight;
+        };
+        const sendMessage = async (message) => {
+          const text = String(message || "").trim();
+          if (!text) return;
+          appendMessage(text, "user");
+          input.value = "";
+          prompts.hidden = true;
+          appendMessage("Thinking...", "bot thinking");
+          try {
+            const response = await fetch("api.php?action=chat", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": csrfToken
+              },
+              body: JSON.stringify({ message: text })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "The assistant is unavailable.");
+            const thinking = messages.querySelector(".campus-chat-message.thinking");
+            if (thinking) thinking.remove();
+            appendMessage(result.reply || "I could not generate a reply.", "bot");
+          } catch (error) {
+            const thinking = messages.querySelector(".campus-chat-message.thinking");
+            if (thinking) thinking.remove();
+            appendMessage(error.message || "Could not reach the assistant.", "bot");
+          }
+        };
+        toggle.addEventListener("click", () => setOpen(panel.hidden));
+        close.addEventListener("click", () => setOpen(false));
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          sendMessage(input.value);
+        });
+        prompts.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-chat-prompt]");
+          if (button) sendMessage(button.dataset.chatPrompt);
+        });
+      })();
+    </script>
+    <?php
+}
+
 function campus_require_csrf(): void
 {
     $headers = function_exists('getallheaders') ? getallheaders() : [];

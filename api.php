@@ -570,6 +570,98 @@ if ($method === 'GET' && $action === 'image') {
         campus_json(['error' => 'Invalid request data.'], 400);
     }
 
+    if ($action === 'chat') {
+        $user = campus_require_api_roles(['student', 'staff', 'admin']);
+        $message = trim(campus_input_text($input, 'message'));
+        if ($message === '') {
+            campus_json(['error' => 'Enter a message for the assistant.'], 422);
+        }
+        if (strlen($message) > 500) {
+            campus_json(['error' => 'Keep your message under 500 characters.'], 422);
+        }
+
+        $lowerMessage = strtolower($message);
+        $fallback = '';
+        if (preg_match('/\b(report|submit|add|lost|missing)\b/', $lowerMessage)) {
+            $fallback = 'To report an item, open “Report Items” from the navigation, choose Lost or Found, add clear details and photos, then submit it for review. Include the item type, color, location, date, and any safe identifying detail.';
+        } elseif (preg_match('/\b(claim|ownership|approve|pickup)\b/', $lowerMessage)) {
+            $fallback = 'To claim a found item, open “View found items,” select the item, and submit an ownership claim with details and evidence. The School Admin may change your claim to Waiting, Verified, Approved, Ready for Pickup, or Declined.';
+        } elseif (preg_match('/\b(status|claim|track|review)\b/', $lowerMessage)) {
+            $fallback = 'You can track claim progress from My reports & claims or the Overview page. Pending means awaiting review, Processing means verification is underway, Approved or Ready for Pickup means collection can proceed, and Declined means the claim was not approved.';
+        } elseif (preg_match('/\b(found|search|browse|look|where)\b/', $lowerMessage)) {
+            $fallback = 'Open “View found items” to browse published found reports and search by item, category, or location. Found item descriptions are kept available, while ownership details are shared only through the verified claim process.';
+        } else {
+            $fallback = 'I can help with reporting lost or found items, searching published reports, submitting an ownership claim, and checking claim statuses. Try asking “How do I report a lost item?”';
+        }
+
+        $database = campus_db();
+        $itemsQuery = $database->prepare(
+            "SELECT i.id, i.item_type, i.title, i.category, i.location, i.status, i.created_at
+             FROM items i
+             WHERE i.status = 'published'
+             ORDER BY i.created_at DESC, i.id DESC
+             LIMIT 20"
+        );
+        $itemsQuery->execute();
+        $items = [];
+        foreach ($itemsQuery->fetchAll() as $item) {
+            $items[] = [
+                'id' => (int) $item['id'],
+                'type' => $item['item_type'],
+                'title' => $item['title'],
+                'category' => $item['category'],
+                'location' => $user['role'] === 'admin' ? $item['location'] : ($item['item_type'] === 'lost' ? $item['location'] : 'Use claim details'),
+            ];
+        }
+
+        $claimsContext = [];
+        if (in_array($user['role'], ['student', 'staff'], true)) {
+            $claimsQuery = $database->prepare(
+                'SELECT c.status, i.title
+                 FROM claims c JOIN items i ON i.id = c.item_id
+                 WHERE c.claimant_id = :user_id
+                 ORDER BY c.updated_at DESC, c.id DESC LIMIT 10'
+            );
+            $claimsQuery->execute(['user_id' => $user['id']]);
+            foreach ($claimsQuery->fetchAll() as $claim) {
+                $claimsContext[] = ['item' => $claim['title'], 'status' => $claim['status']];
+            }
+        }
+
+        if (preg_match('/\b(my|recent|current)\b.*\b(claim|status)\b|\bclaim status\b/', $lowerMessage)
+            && $claimsContext !== []) {
+            $statusLabels = [
+                'pending' => 'Waiting',
+                'processing' => 'Verified',
+                'approved' => 'Approved',
+                'ready_for_pickup' => 'Ready for Pickup',
+                'rejected' => 'Declined',
+            ];
+            $updates = array_map(
+                static fn (array $claim): string => $claim['item'] . ': ' . ($statusLabels[$claim['status']] ?? 'Status unavailable'),
+                array_slice($claimsContext, 0, 5)
+            );
+            campus_json(['reply' => 'Your recent claim statuses are: ' . implode('; ', $updates) . '.']);
+        }
+
+        if (preg_match('/\b(found|search|browse|available)\b.*\b(item|items|report|reports)\b|\bshow.*items\b/', $lowerMessage)
+            && $items !== []) {
+            $matches = array_slice(array_filter(
+                $items,
+                static fn (array $item): bool => $item['type'] === 'found'
+            ), 0, 5);
+            if ($matches !== []) {
+                $names = array_map(
+                    static fn (array $item): string => $item['title'] . ' (item #' . $item['id'] . ')',
+                    $matches
+                );
+                campus_json(['reply' => 'Recently published found items: ' . implode(', ', $names) . '. Open View found items to search and view details.']);
+            }
+        }
+
+        campus_json(['reply' => $fallback]);
+    }
+
     if ($action === 'forgot-password') {
         if (!campus_email_is_configured()) {
             campus_json(['error' => 'Password reset email is not configured. Contact the site administrator.'], 503);
@@ -699,119 +791,7 @@ if ($method === 'GET' && $action === 'image') {
 
     if ($action === 'recognize-item-image') {
         campus_require_api_roles(['student', 'admin']);
-        $apiKey = getenv('CAMPUS_FINDS_GEMINI_API_KEY');
-        if ($apiKey === false || trim($apiKey) === '') {
-            campus_json(['error' => 'AI photo recognition is not configured. Ask the site administrator to add the Gemini API key.'], 503);
-        }
-        $apiKey = trim($apiKey);
-        if (preg_match('/[\r\n]/', $apiKey)) {
-            error_log('Gemini item image recognition is misconfigured: API key contains a line break.');
-            campus_json(['error' => 'AI photo recognition is not configured correctly. Contact the site administrator.'], 503);
-        }
-
-        $imageDataUrls = $input['imageData'] ?? null;
-        if (is_string($imageDataUrls)) {
-            $imageDataUrls = [$imageDataUrls];
-        }
-        if (!is_array($imageDataUrls) || count($imageDataUrls) > 10 || $imageDataUrls === []) {
-            campus_json(['error' => 'Choose between 1 and 10 photos for image search.'], 422);
-        }
-        $images = [];
-        $totalImageBytes = 0;
-        foreach ($imageDataUrls as $imageDataUrl) {
-            [$imageData, $imageMime] = campus_decode_item_image($imageDataUrl, 20 * 1024 * 1024);
-            $totalImageBytes += strlen($imageData);
-            if ($totalImageBytes > 20 * 1024 * 1024) {
-                campus_json(['error' => 'All selected photos together must be no larger than 20 MB.'], 422);
-            }
-            $images[] = [$imageData, $imageMime];
-        }
-        $categories = ['Electronics', 'ID / Cards', 'Books & School Supplies', 'Personal Items', 'Clothing & Accessories', 'Keys', 'Other'];
-        $prompt = 'Identify the main lost-or-found object shown across these photos, which may show the same item from different angles. '
-            . 'Do not read, repeat, or infer personal information from IDs, cards, screens, labels, or documents. '
-            . 'Do not guess a brand, owner, location, date, or details that are not clearly visible. '
-            . 'Return concise search keywords as the title, one category from the allowed categories, and a description of visible physical traits only. '
-            . 'If the object is unclear, use a cautious general title and the Other category. Allowed categories: '
-            . implode(', ', $categories) . '.';
-        $requestBody = [
-            'contents' => [[
-                'parts' => array_merge(
-                    [['text' => $prompt]],
-                    array_map(static fn (array $image): array => ['inlineData' => [
-                        'mimeType' => $image[1],
-                        'data' => base64_encode($image[0]),
-                    ]], $images)
-                ),
-            ]],
-            'generationConfig' => [
-                'responseMimeType' => 'application/json',
-                'responseSchema' => [
-                    'type' => 'OBJECT',
-                    'properties' => [
-                        'title' => ['type' => 'STRING'],
-                        'category' => ['type' => 'STRING', 'enum' => $categories],
-                        'description' => ['type' => 'STRING'],
-                    ],
-                    'required' => ['title', 'category', 'description'],
-                ],
-            ],
-        ];
-        $context = stream_context_create([
-            'http' => [
-                'method' => 'POST',
-                'header' => "Content-Type: application/json\r\nX-Goog-Api-Key: {$apiKey}\r\n",
-                'content' => json_encode($requestBody, JSON_THROW_ON_ERROR),
-                'timeout' => 45,
-                'ignore_errors' => true,
-            ],
-        ]);
-        $http_response_header = [];
-        $responseBody = @file_get_contents(
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-            false,
-            $context
-        );
-        $httpStatus = 0;
-        foreach ($http_response_header ?? [] as $responseHeader) {
-            if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $responseHeader, $statusMatch)) {
-                $httpStatus = (int) $statusMatch[1];
-            }
-        }
-        if ($responseBody === false || $httpStatus < 200 || $httpStatus >= 300) {
-            error_log('Gemini item image recognition failed with HTTP status ' . $httpStatus . '.');
-            campus_json(['error' => 'AI photo recognition is temporarily unavailable. Try again later.'], 502);
-        }
-
-        $providerResult = json_decode($responseBody, true);
-        $suggestionText = $providerResult['candidates'][0]['content']['parts'][0]['text'] ?? null;
-        $suggestion = is_string($suggestionText) ? json_decode($suggestionText, true) : null;
-        if (
-            !is_array($suggestion)
-            || !is_string($suggestion['title'] ?? null)
-            || !is_string($suggestion['category'] ?? null)
-            || !is_string($suggestion['description'] ?? null)
-        ) {
-            error_log('Gemini item image recognition returned an invalid suggestion.');
-            campus_json(['error' => 'AI photo recognition could not identify the image. Try another photo.'], 502);
-        }
-
-        $title = trim($suggestion['title']);
-        $category = trim($suggestion['category']);
-        $description = trim($suggestion['description']);
-        if (
-            strlen($title) < 3 || strlen($title) > 120
-            || !in_array($category, $categories, true)
-            || strlen($description) < 15 || strlen($description) > 1000
-        ) {
-            error_log('Gemini item image recognition returned out-of-range suggestion fields.');
-            campus_json(['error' => 'AI photo recognition could not create valid report details. Try another photo.'], 502);
-        }
-
-        campus_json(['suggestion' => [
-            'title' => $title,
-            'category' => $category,
-            'description' => $description,
-        ]]);
+        campus_json(['error' => 'Photo recognition requires an external AI provider, which is not enabled in this system. Enter the item details manually.'], 503);
     }
 
     if ($action === 'login') {

@@ -79,6 +79,7 @@ function campus_student_topbar(array $user): void
         </a>
       </div>
     </header>
+    <?php campus_chat_widget(campus_csrf_token()); ?>
     <script>
       (() => {
         const toggle = document.querySelector("#student-notification-toggle");
