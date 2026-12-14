@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'app.php';
 $user = campus_require_page_roles(['student', 'staff', 'admin']);
-$isAdmin = $user['role'] === 'admin';
+$isAdmin = in_array($user['role'], ['admin', 'super_admin'], true);
 $csrfToken = campus_csrf_token();
 if ($isAdmin) {
     require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
@@ -28,7 +28,10 @@ if ($isAdmin) {
           <h1 id="report-heading">Report a lost or found item</h1>
           <p class="profile-intro">Share enough detail to help identify the item. New reports appear in student browse right away; School Admin can hide reports when needed.</p>
           <?php if ($isAdmin && filter_var($_GET['reported'] ?? null, FILTER_VALIDATE_INT)): ?>
-            <p class="profile-notice" role="status">Your report was submitted and is listed below for review.</p>
+            <p class="profile-notice" role="status">
+              Your report was submitted. Tracking number:
+              <strong><?= htmlspecialchars((string) ($_GET['tracking'] ?? 'Unavailable'), ENT_QUOTES, 'UTF-8') ?></strong>
+            </p>
           <?php endif; ?>
           <div class="report-layout report-start-layout">
             <section class="profile-card report-type-picker" id="report-type-picker" aria-label="Choose a report type">
@@ -259,7 +262,10 @@ if ($isAdmin) {
           const category = document.createElement("small");
           category.className = "table-secondary";
           category.textContent = report.category;
-          itemCell.append(title, document.createElement("br"), category);
+          const tracking = document.createElement("small");
+          tracking.className = "table-secondary";
+          tracking.textContent = `Tracking: ${report.tracking_number || "Unavailable"}`;
+          itemCell.append(title, document.createElement("br"), category, document.createElement("br"), tracking);
           row.append(itemCell);
           for (const value of [
             report.item_type,
@@ -428,8 +434,8 @@ function renderImagePreviews() {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Unable to submit your report.");
         window.location.href = isAdmin
-          ? `report-item.php?reported=${encodeURIComponent(result.itemId)}`
-          : `my-reports.php?submitted=${encodeURIComponent(result.itemId)}`;
+          ? `report-item.php?reported=${encodeURIComponent(result.itemId)}&tracking=${encodeURIComponent(result.trackingNumber)}`
+          : `my-reports.php?submitted=${encodeURIComponent(result.itemId)}&tracking=${encodeURIComponent(result.trackingNumber)}`;
       } catch (error) {
         console.error("Unable to submit item report.", error);
         message.textContent = error.message || "Could not connect to the server.";

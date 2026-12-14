@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'app.php';
 $user = campus_require_page_roles(['student', 'admin']);
-$isAdmin = $user['role'] === 'admin';
+$isAdmin = in_array($user['role'], ['admin', 'super_admin'], true);
 $csrfToken = campus_csrf_token();
 if ($isAdmin) {
     require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
@@ -269,6 +269,9 @@ if ($isAdmin) {
         date.className = "item-card-date";
         const incidentTime = formatIncidentTime(item.incident_time);
         date.textContent = `${item.item_type === "found" ? "Found" : "Lost"} on ${formatIncidentDate(item.incident_date)}${incidentTime ? ` · ${incidentTime}` : ""}`;
+        const tracking = document.createElement("p");
+        tracking.className = "item-card-date";
+        tracking.textContent = `Tracking number: ${item.tracking_number || "Unavailable"}`;
         const footer = document.createElement("div");
         footer.className = "item-card-footer";
         const reporter = document.createElement("span");
@@ -286,7 +289,7 @@ if ($isAdmin) {
         } else {
           footer.append(reporter, details);
         }
-        content.append(date, footer);
+        content.append(date, tracking, footer);
         card.append(imageLink, content);
         itemGrid.append(card);
       }

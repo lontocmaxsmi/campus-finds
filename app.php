@@ -71,14 +71,14 @@ function campus_db(): PDO
             password_hash VARCHAR(255) NOT NULL,
             role VARCHAR(20) NOT NULL,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            CONSTRAINT users_role_check CHECK (role IN ('student', 'staff', 'admin'))
+            CONSTRAINT users_role_check CHECK (role IN ('student', 'staff', 'admin', 'super_admin'))
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
     $usersTableDefinition = $database->query('SHOW CREATE TABLE users')->fetch();
     $usersCreateSql = is_array($usersTableDefinition) ? (string) ($usersTableDefinition['Create Table'] ?? '') : '';
-    if (str_contains($usersCreateSql, 'users_role_check') && !str_contains($usersCreateSql, "'staff'")) {
+    if (str_contains($usersCreateSql, 'users_role_check') && !str_contains($usersCreateSql, "'super_admin'")) {
         $database->exec('ALTER TABLE users DROP CONSTRAINT users_role_check');
-        $database->exec("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student', 'staff', 'admin'))");
+        $database->exec("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student', 'staff', 'admin', 'super_admin'))");
     }
     $database->exec(
         "CREATE TABLE IF NOT EXISTS items (
@@ -90,6 +90,7 @@ function campus_db(): PDO
             description TEXT NOT NULL,
             location VARCHAR(255) NOT NULL,
             incident_date DATE NOT NULL,
+            tracking_number VARCHAR(30) NULL,
             status VARCHAR(20) NOT NULL DEFAULT 'pending',
             received_by VARCHAR(160) NULL,
             surrendered_by VARCHAR(160) NULL,
@@ -111,6 +112,20 @@ function campus_db(): PDO
         if (!$column) {
             $database->exec("ALTER TABLE items ADD COLUMN {$custodyColumn} VARCHAR(160) NULL");
         }
+    }
+    $trackingColumn = $database->query("SHOW COLUMNS FROM items LIKE 'tracking_number'")->fetch();
+    if (!$trackingColumn) {
+        $database->exec('ALTER TABLE items ADD COLUMN tracking_number VARCHAR(30) NULL');
+    }
+    $database->exec(
+        "UPDATE items
+         SET tracking_number = CONCAT('CF-', YEAR(created_at), '-', LPAD(id, 6, '0'))
+         WHERE tracking_number IS NULL OR tracking_number = ''"
+    );
+    $trackingIndex = $database->query("SHOW INDEX FROM items WHERE Key_name = 'items_tracking_number_unique'")->fetch();
+    if (!$trackingIndex) {
+        $database->exec('ALTER TABLE items MODIFY tracking_number VARCHAR(30) NOT NULL');
+        $database->exec('ALTER TABLE items ADD UNIQUE INDEX items_tracking_number_unique (tracking_number)');
     }
     $database->exec(
         "CREATE TABLE IF NOT EXISTS item_images (
@@ -231,6 +246,21 @@ function campus_db(): PDO
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
     $database->exec(
+        "CREATE TABLE IF NOT EXISTS admin_activity (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            actor_id INT UNSIGNED NULL,
+            actor_role VARCHAR(20) NOT NULL,
+            event_type VARCHAR(60) NOT NULL,
+            details VARCHAR(500) NOT NULL,
+            target_user_id INT UNSIGNED NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX admin_activity_date (created_at),
+            INDEX admin_activity_role_date (actor_role, created_at),
+            CONSTRAINT admin_activity_actor_fk FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
+            CONSTRAINT admin_activity_target_fk FOREIGN KEY (target_user_id) REFERENCES users(id) ON DELETE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+    $database->exec(
         "CREATE TABLE IF NOT EXISTS password_reset_codes (
             user_id INT UNSIGNED NOT NULL PRIMARY KEY,
             code_hash VARCHAR(255) NOT NULL,
@@ -335,7 +365,7 @@ function campus_postgres_db(): PDO
             program VARCHAR(255) NOT NULL DEFAULT '',
             email VARCHAR(254) NOT NULL UNIQUE,
             password_hash VARCHAR(255) NOT NULL,
-            role VARCHAR(20) NOT NULL CHECK (role IN ('student', 'staff', 'admin')),
+            role VARCHAR(20) NOT NULL CHECK (role IN ('student', 'staff', 'admin', 'super_admin')),
             created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
         )",
         "CREATE TABLE IF NOT EXISTS items (
@@ -348,6 +378,7 @@ function campus_postgres_db(): PDO
             location VARCHAR(255) NOT NULL,
             incident_date DATE NOT NULL,
             incident_time TIME NULL,
+            tracking_number VARCHAR(30) NULL,
             received_by VARCHAR(160) NULL,
             surrendered_by VARCHAR(160) NULL,
             status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'published', 'resolved', 'rejected')),
@@ -395,6 +426,17 @@ function campus_postgres_db(): PDO
             logged_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
             CONSTRAINT login_history_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         )",
+        "CREATE TABLE IF NOT EXISTS admin_activity (
+            id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+            actor_id INTEGER NULL,
+            actor_role VARCHAR(20) NOT NULL,
+            event_type VARCHAR(60) NOT NULL,
+            details VARCHAR(500) NOT NULL,
+            target_user_id INTEGER NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT admin_activity_actor_fk FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
+            CONSTRAINT admin_activity_target_fk FOREIGN KEY (target_user_id) REFERENCES users(id) ON DELETE SET NULL
+        )",
         "CREATE TABLE IF NOT EXISTS password_reset_codes (
             user_id INTEGER PRIMARY KEY,
             code_hash VARCHAR(255) NOT NULL,
@@ -428,6 +470,8 @@ function campus_postgres_db(): PDO
         )",
         'CREATE INDEX IF NOT EXISTS items_status_created ON items (status, created_at)',
         'CREATE INDEX IF NOT EXISTS items_reporter_created ON items (reporter_id, created_at)',
+        'CREATE INDEX IF NOT EXISTS admin_activity_date ON admin_activity (created_at)',
+        'CREATE INDEX IF NOT EXISTS admin_activity_role_date ON admin_activity (actor_role, created_at)',
         'CREATE INDEX IF NOT EXISTS claims_status_created ON claims (status, created_at)',
         'CREATE INDEX IF NOT EXISTS claim_history_claim_date ON claim_history (claim_id, created_at)',
         'CREATE INDEX IF NOT EXISTS item_history_item_date ON item_history (item_id, created_at)',
@@ -497,6 +541,20 @@ function campus_postgres_db(): PDO
     }
     $database->exec('ALTER TABLE items ADD COLUMN IF NOT EXISTS received_by VARCHAR(160) NULL');
     $database->exec('ALTER TABLE items ADD COLUMN IF NOT EXISTS surrendered_by VARCHAR(160) NULL');
+    $database->exec('ALTER TABLE items ADD COLUMN IF NOT EXISTS tracking_number VARCHAR(30)');
+    $database->exec(
+        "UPDATE items
+         SET tracking_number = 'CF-' || TO_CHAR(created_at, 'YYYY') || '-' || LPAD(id::TEXT, 6, '0')
+         WHERE tracking_number IS NULL OR tracking_number = ''"
+    );
+    $trackingNotNull = $database->query(
+        "SELECT is_nullable FROM information_schema.columns
+         WHERE table_name = 'items' AND column_name = 'tracking_number'"
+    )->fetchColumn();
+    if ($trackingNotNull === 'YES') {
+        $database->exec('ALTER TABLE items ALTER COLUMN tracking_number SET NOT NULL');
+        $database->exec('ALTER TABLE items ADD CONSTRAINT items_tracking_number_unique UNIQUE (tracking_number)');
+    }
     $database->exec("ALTER TABLE pending_registrations ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'student'");
 
     $userRoleConstraint = $database->query(
@@ -504,9 +562,9 @@ function campus_postgres_db(): PDO
          FROM pg_constraint
          WHERE conrelid = 'users'::regclass AND conname = 'users_role_check'"
     )->fetchColumn();
-    if (is_string($userRoleConstraint) && !str_contains($userRoleConstraint, "'staff'")) {
+    if (is_string($userRoleConstraint) && !str_contains($userRoleConstraint, "'super_admin'")) {
         $database->exec('ALTER TABLE users DROP CONSTRAINT users_role_check');
-        $database->exec("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student', 'staff', 'admin'))");
+        $database->exec("ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student', 'staff', 'admin', 'super_admin'))");
     }
 
     return $database;
@@ -1158,7 +1216,8 @@ function campus_require_api_role(string $role): array
 function campus_role_is_allowed(string $userRole, array $roles): bool
 {
     return in_array($userRole, $roles, true)
-        || ($userRole === 'staff' && in_array('student', $roles, true));
+        || ($userRole === 'staff' && in_array('student', $roles, true))
+        || ($userRole === 'super_admin' && in_array('admin', $roles, true));
 }
 
 function campus_require_api_roles(array $roles): array
@@ -1186,10 +1245,25 @@ function campus_require_page_roles(array $roles): array
         exit;
     }
     if (!campus_role_is_allowed((string) $user['role'], $roles)) {
-        header('Location: ' . ($user['role'] === 'admin' ? 'admin-dashboard.php' : 'student-overview.php'));
+        header('Location: ' . (in_array($user['role'], ['admin', 'super_admin'], true) ? 'admin-dashboard.php' : 'student-overview.php'));
         exit;
     }
     return $user;
+}
+
+function campus_record_admin_activity(PDO $database, array $actor, string $eventType, string $details, ?int $targetUserId = null): void
+{
+    $statement = $database->prepare(
+        'INSERT INTO admin_activity (actor_id, actor_role, event_type, details, target_user_id)
+         VALUES (:actor_id, :actor_role, :event_type, :details, :target_user_id)'
+    );
+    $statement->execute([
+        'actor_id' => $actor['id'],
+        'actor_role' => $actor['role'],
+        'event_type' => $eventType,
+        'details' => $details,
+        'target_user_id' => $targetUserId,
+    ]);
 }
 
 function campus_csrf_token(): string

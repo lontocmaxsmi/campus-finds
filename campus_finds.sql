@@ -80,6 +80,7 @@ CREATE TABLE `items` (
   `location` varchar(255) NOT NULL,
   `incident_date` date NOT NULL,
   `incident_time` time DEFAULT NULL,
+  `tracking_number` varchar(30) NOT NULL,
   `received_by` varchar(160) DEFAULT NULL,
   `surrendered_by` varchar(160) DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'pending',
@@ -124,6 +125,22 @@ CREATE TABLE `login_history` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `user_id` int(10) UNSIGNED NOT NULL,
   `logged_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `admin_activity`
+--
+
+CREATE TABLE `admin_activity` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `actor_id` int(10) UNSIGNED DEFAULT NULL,
+  `actor_role` varchar(20) NOT NULL,
+  `event_type` varchar(60) NOT NULL,
+  `details` varchar(500) NOT NULL,
+  `target_user_id` int(10) UNSIGNED DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -183,8 +200,8 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `first_name`, `last_name`, `student_number`, `program`, `email`, `password_hash`, `role`, `created_at`) VALUES
-(1, 'Demo', 'Student', 'DEMO-0001', 'BS Information Technology', 'demo.student@cvsu.edu.ph', '$2y$10$2pY2cRg6s6/7rO0P4V6wuei0ZtAeuW5K8wK/GS.EVOannktiu/ZIG', 'admin', '2026-11-27 01:25:11'),
-(2, 'Demo', 'Admin', NULL, 'Cavite City Campus', 'ashjecel.admin@cvsu.edu.ph', '$2y$10$u/ZRwDCKGPVgfGqE52ddjeq7j2PJiPGBkbSjyjFUCUiVCl7K4p22S', 'admin', '2026-11-27 01:25:12');
+(1, 'Demo', 'Student', 'DEMO-0001', 'BS Information Technology', 'demo.student@cvsu.edu.ph', '$2y$10$2pY2cRg6s6/7rO0P4V6wuei0ZtAeuW5K8wK/GS.EVOannktiu/ZIG', 'student', '2026-11-27 01:25:11'),
+(2, 'Demo', 'Admin', NULL, 'Cavite City Campus', 'ashjecel.admin@cvsu.edu.ph', '$2y$10$u/ZRwDCKGPVgfGqE52ddjeq7j2PJiPGBkbSjyjFUCUiVCl7K4p22S', 'super_admin', '2026-11-27 01:25:12');
 
 --
 -- Indexes for dumped tables
@@ -218,6 +235,7 @@ ALTER TABLE `claim_images`
 --
 ALTER TABLE `items`
   ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `items_tracking_number_unique` (`tracking_number`),
   ADD KEY `items_status_created` (`status`,`created_at`),
   ADD KEY `items_reporter_created` (`reporter_id`,`created_at`);
 
@@ -242,6 +260,14 @@ ALTER TABLE `item_images`
 ALTER TABLE `login_history`
   ADD PRIMARY KEY (`id`),
   ADD KEY `login_history_user_date` (`user_id`,`logged_at`);
+
+--
+-- Indexes for table `admin_activity`
+--
+ALTER TABLE `admin_activity`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `admin_activity_date` (`created_at`),
+  ADD KEY `admin_activity_role_date` (`actor_role`,`created_at`);
 
 --
 -- Indexes for table `password_reset_codes`
@@ -299,6 +325,12 @@ ALTER TABLE `login_history`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `admin_activity`
+--
+ALTER TABLE `admin_activity`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
@@ -352,6 +384,13 @@ ALTER TABLE `item_images`
 --
 ALTER TABLE `login_history`
   ADD CONSTRAINT `login_history_user_fk` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `admin_activity`
+--
+ALTER TABLE `admin_activity`
+  ADD CONSTRAINT `admin_activity_actor_fk` FOREIGN KEY (`actor_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `admin_activity_target_fk` FOREIGN KEY (`target_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
 
 --
 -- Constraints for table `password_reset_codes`

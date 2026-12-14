@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'app.php';
-$currentUser = campus_require_page_role('admin');
+$currentUser = campus_require_page_role('super_admin');
 $csrfToken = campus_csrf_token();
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
 ?>
@@ -22,16 +22,33 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         <div class="dashboard-heading">
           <div>
             <p class="dashboard-eyebrow">Campus administration</p>
-            <h1>Registered accounts</h1>
-            <p class="dashboard-subtitle">Search student, staff, and School Admin accounts registered in Campus Finds.</p>
+            <h1>Admin account management</h1>
+            <p class="dashboard-subtitle">Create School Admin accounts and manage campus account access.</p>
           </div>
         </div>
         <p class="admin-data-error" id="accounts-error" role="alert" hidden></p>
+        <p class="account-role-notice" id="account-notice" role="status" hidden></p>
+        <section class="admin-panel" aria-labelledby="create-admin-heading">
+          <div class="admin-panel-heading">
+            <div><h2 id="create-admin-heading">Create School Admin account</h2><p>Only Super Admin can create administrator accounts. Use a unique CvSU email and share the password securely.</p></div>
+          </div>
+          <form id="create-admin-form" class="report-form">
+            <div class="report-form-grid">
+              <div class="field"><label for="admin-first-name">First name</label><input id="admin-first-name" name="firstName" maxlength="100" required></div>
+              <div class="field"><label for="admin-last-name">Last name</label><input id="admin-last-name" name="lastName" maxlength="100" required></div>
+            </div>
+            <div class="report-form-grid">
+              <div class="field"><label for="admin-email">CvSU email</label><input id="admin-email" name="email" type="email" autocomplete="email" placeholder="name@cvsu.edu.ph" required></div>
+              <div class="field"><label for="admin-password">Initial password</label><input id="admin-password" name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required><small>At least 12 characters. Share it privately with the new administrator.</small></div>
+            </div>
+            <button class="submit-button" type="submit" id="create-admin-submit">Create Admin account</button>
+          </form>
+        </section>
         <section class="admin-panel" aria-labelledby="accounts-heading">
           <div class="admin-panel-heading">
             <div>
               <h2 id="accounts-heading">Campus accounts</h2>
-              <p>Assign account access carefully. At least one School Admin account must remain active.</p>
+              <p>Super Admin accounts are protected and cannot be changed here.</p>
             </div>
             <span class="admin-count-pill" id="account-count">Loading…</span>
           </div>
@@ -68,6 +85,9 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
     const searchInput = document.querySelector("#account-search");
     const errorMessage = document.querySelector("#accounts-error");
     const roleNotice = document.querySelector("#account-role-notice");
+    const accountNotice = document.querySelector("#account-notice");
+    const createAdminForm = document.querySelector("#create-admin-form");
+    const createAdminButton = document.querySelector("#create-admin-submit");
     let accounts = [];
 
     async function updateAccountRole(userId, role) {
@@ -106,7 +126,9 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         const roleSelect = document.createElement("select");
         roleSelect.className = "account-role-select";
         roleSelect.setAttribute("aria-label", `Account role for ${account.first_name} ${account.last_name}`);
-        for (const [value, label] of [["student", "Student"], ["staff", "Staff"], ["admin", "School Admin"]]) {
+        const roleOptions = [["student", "Student"], ["staff", "Staff"], ["admin", "School Admin"]];
+        if (account.role === "super_admin") roleOptions.push(["super_admin", "Super Admin"]);
+        for (const [value, label] of roleOptions) {
           const option = document.createElement("option");
           option.value = value;
           option.textContent = label;
@@ -114,8 +136,10 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
           roleSelect.append(option);
         }
         const isCurrentUser = Number(account.id) === currentUserId;
-        roleSelect.disabled = isCurrentUser;
+        const isSuperAdmin = account.role === "super_admin";
+        roleSelect.disabled = isCurrentUser || isSuperAdmin;
         if (isCurrentUser) roleSelect.title = "You cannot change your own account role.";
+        if (isSuperAdmin) roleSelect.title = "Super Admin accounts cannot be changed here.";
         roleSelect.addEventListener("change", async () => {
           const nextRole = roleSelect.value;
           const previousRole = account.role;
@@ -169,6 +193,32 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
     }
 
     searchInput.addEventListener("input", renderAccounts);
+    createAdminForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      errorMessage.hidden = true;
+      accountNotice.hidden = true;
+      createAdminButton.disabled = true;
+      try {
+        const response = await fetch("api.php?action=super-admin-create-admin", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+          body: JSON.stringify(Object.fromEntries(new FormData(createAdminForm).entries()))
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not create the Admin account.");
+        createAdminForm.reset();
+        accountNotice.textContent = result.message;
+        accountNotice.hidden = false;
+        await loadAccounts();
+      } catch (error) {
+        console.error("Unable to create School Admin account.", error);
+        errorMessage.textContent = error.message || "Could not create the Admin account.";
+        errorMessage.hidden = false;
+      } finally {
+        createAdminButton.disabled = false;
+      }
+    });
     loadAccounts();
     document.querySelector("[data-logout]").addEventListener("click", async (event) => {
       const button = event.currentTarget;
