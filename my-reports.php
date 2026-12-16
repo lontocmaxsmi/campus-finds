@@ -94,7 +94,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
       pending: "Your claim is waiting for School Admin review.",
       processing: "School Admin verified your ownership proof. The claim is awaiting a decision.",
       approved: "Your claim was approved. The item is awaiting pickup preparation.",
-      ready_for_pickup: "Your item is ready for pickup. Contact School Admin to arrange collection.",
+      ready_for_pickup: "Your item is ready for pickup at the OSAS Department. Please present your student ID for verification.",
       rejected: "Your ownership claim was declined."
     };
 

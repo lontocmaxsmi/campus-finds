@@ -2,13 +2,19 @@ import json
 import sys
 from pathlib import Path
 
-from category_classifier import classify_category
+from category_classifier import classify_category, mean_embedding
 from image_matcher import get_image_embedding, load_model
 
 
 def classify_manifest(manifest):
     interpreter = load_model()
-    query_embedding = get_image_embedding(interpreter, manifest["query"])
+    query_paths = manifest["query"]
+    if isinstance(query_paths, str):
+        query_paths = [query_paths]
+    query_embedding = mean_embedding([
+        get_image_embedding(interpreter, image_path)
+        for image_path in query_paths
+    ])
     examples = []
 
     for reference in manifest["references"]:
@@ -19,18 +25,10 @@ def classify_manifest(manifest):
         if not embeddings:
             continue
 
-        combined_embedding = embeddings[0].copy()
-        for embedding in embeddings[1:]:
-            combined_embedding += embedding
-
-        norm = float((combined_embedding**2).sum()) ** 0.5
-        if norm == 0:
-            continue
-
         examples.append({
             "item_id": reference["item_id"],
             "category": reference["category"],
-            "embedding": (combined_embedding / norm).tolist(),
+            "embedding": mean_embedding(embeddings).tolist(),
         })
 
     return classify_category(query_embedding, examples)

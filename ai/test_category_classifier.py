@@ -1,9 +1,15 @@
 import unittest
 
-from category_classifier import classify_category
+from category_classifier import classify_category, mean_embedding
 
 
 class CategoryClassifierTests(unittest.TestCase):
+    def test_multiple_photo_angles_combine_into_one_normalized_embedding(self):
+        combined = mean_embedding([[1, 0], [0, 1]])
+
+        self.assertAlmostEqual(float(combined[0]), 0.7071, places=4)
+        self.assertAlmostEqual(float(combined[1]), 0.7071, places=4)
+
     def test_weighted_nearest_neighbors_suggest_category(self):
         result = classify_category(
             [1, 0],

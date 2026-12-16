@@ -65,9 +65,7 @@ try {
             'SELECT i.id, i.tracking_number, i.item_type, i.title, i.category, i.description, i.location, i.incident_date, i.incident_time,
                     i.status, i.created_at, u.first_name AS reporter_first_name, u.last_name AS reporter_last_name,
                     EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id) AS has_image,
-                    (SELECT GROUP_CONCAT(im.image_id ORDER BY im.image_id ASC)
-                    FROM item_images im
-                    WHERE im.item_id = i.id) AS image_ids,
+                    ' . campus_sql_image_ids_select() . ',
                     (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id AND c.status IN (\'pending\', \'processing\')) AS pending_claims,
                     EXISTS (SELECT 1 FROM claims c WHERE c.item_id = i.id AND c.status IN (\'pending\', \'processing\')) AS is_claimed
              FROM items i JOIN users u ON u.id = i.reporter_id
@@ -140,9 +138,7 @@ try {
                     i.status, i.created_at, u.first_name AS reporter_first_name, u.last_name AS reporter_last_name,
                     i.reporter_id = :viewer_owner AS is_mine,
                     EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id) AS has_image,
-                    (SELECT GROUP_CONCAT(im.image_id ORDER BY im.image_id ASC)
-                    FROM item_images im
-                    WHERE im.item_id = i.id) AS image_ids,
+                    ' . campus_sql_image_ids_select() . ',
                     (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id AND c.status IN (\'pending\', \'processing\')) AS pending_claims,
                     (SELECT status FROM claims c WHERE c.item_id = i.id AND c.claimant_id = :viewer_id LIMIT 1) AS my_claim_status
              FROM items i JOIN users u ON u.id = i.reporter_id
@@ -581,7 +577,28 @@ if ($method === 'GET' && $action === 'image') {
         if (!is_array($suggestionInput)) {
             campus_json(['error' => 'Invalid request data.'], 400);
         }
-        [$imageData] = campus_decode_item_image($suggestionInput['imageData'] ?? null);
+        $imageDataUrls = $suggestionInput['imageData'] ?? [];
+        if (is_string($imageDataUrls)) {
+            $imageDataUrls = [$imageDataUrls];
+        }
+        if (!is_array($imageDataUrls) || $imageDataUrls === [] || count($imageDataUrls) > 4) {
+            campus_json(['error' => 'Select between 1 and 4 photos for category recognition.'], 422);
+        }
+
+        $imageData = [];
+        $totalImageBytes = 0;
+        foreach ($imageDataUrls as $imageDataUrl) {
+            if (!is_string($imageDataUrl)) {
+                campus_json(['error' => 'Invalid image data.'], 422);
+            }
+            [$decodedImage] = campus_decode_item_image($imageDataUrl);
+            $totalImageBytes += strlen($decodedImage);
+            if ($totalImageBytes > 20 * 1024 * 1024) {
+                campus_json(['error' => 'Combined photos must be 20 MB or less.'], 422);
+            }
+            $imageData[] = $decodedImage;
+        }
+
         campus_json(campus_ml_suggest_item_category($imageData));
     }
 
@@ -1130,11 +1147,35 @@ if ($method === 'GET' && $action === 'image') {
             campus_json(['error' => 'You can upload a maximum of 4 images per report.'], 422);
         }
 
-        $images = [];
+        $imageAngles = $input['imageAngles'] ?? [];
+        if ($imageAngles === []) {
+            $imageAngles = array_fill(0, count($imageDataUrls), null);
+        } elseif (!is_array($imageAngles) || count($imageAngles) !== count($imageDataUrls)) {
+            campus_json(['error' => 'Photo angles must match the selected photos.'], 422);
+        }
+        $imageDataUrls = array_values($imageDataUrls);
+        $imageAngles = array_values($imageAngles);
 
-        foreach ($imageDataUrls as $imageDataUrl) {
+        $images = [];
+        $seenImageAngles = [];
+        $totalImageBytes = 0;
+
+        foreach ($imageDataUrls as $index => $imageDataUrl) {
             if (!is_string($imageDataUrl)) {
                 campus_json(['error' => 'Invalid image data.'], 422);
+            }
+            $imageAngle = $imageAngles[$index];
+            if (
+                $imageAngle !== null
+                && (!is_string($imageAngle) || !in_array($imageAngle, ['front', 'back', 'left', 'right'], true))
+            ) {
+                campus_json(['error' => 'Choose a valid photo angle.'], 422);
+            }
+            if ($imageAngle !== null && isset($seenImageAngles[$imageAngle])) {
+                campus_json(['error' => 'Upload no more than one photo for each angle.'], 422);
+            }
+            if ($imageAngle !== null) {
+                $seenImageAngles[$imageAngle] = true;
             }
 
             error_log(
@@ -1143,9 +1184,14 @@ if ($method === 'GET' && $action === 'image') {
             (is_string($imageDataUrl) ? substr($imageDataUrl, 0, 40) : 'not a string')
             );
             [$imageData, $imageMime] = campus_decode_item_image($imageDataUrl);
+            $totalImageBytes += strlen($imageData);
+            if ($totalImageBytes > 20 * 1024 * 1024) {
+                campus_json(['error' => 'Combined report photos must be 20 MB or less.'], 422);
+            }
             $images[] = [
                 'data' => $imageData,
                 'mime' => $imageMime,
+                'angle' => $imageAngle,
             ];
         }
 
@@ -1196,11 +1242,17 @@ if ($method === 'GET' && $action === 'image') {
            
             if ($images !== []) {
                 $imageStatement = $database->prepare(
-                    'INSERT INTO item_images (item_id, mime_type, image_data) VALUES (:item_id, :mime_type, :image_data)'
+                    'INSERT INTO item_images (item_id, view_angle, mime_type, image_data)
+                     VALUES (:item_id, :view_angle, :mime_type, :image_data)'
                 );
 
                 foreach ($images as $image) {
                     $imageStatement->bindValue(':item_id', $itemId, PDO::PARAM_INT);
+                    $imageStatement->bindValue(
+                        ':view_angle',
+                        $image['angle'],
+                        $image['angle'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR
+                    );
                     $imageStatement->bindValue(':mime_type', $image['mime'], PDO::PARAM_STR);
                     $imageStatement->bindValue(':image_data', $image['data'], PDO::PARAM_LOB);
                     $imageStatement->execute();

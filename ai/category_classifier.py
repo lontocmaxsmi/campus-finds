@@ -3,6 +3,18 @@ from collections import defaultdict
 import numpy as np
 
 
+def mean_embedding(embeddings):
+    vectors = np.asarray(embeddings, dtype=np.float64)
+    if vectors.ndim != 2 or vectors.shape[0] == 0 or not np.isfinite(vectors).all():
+        raise ValueError("At least one valid image embedding is required.")
+
+    combined = np.mean(vectors, axis=0)
+    norm = np.linalg.norm(combined)
+    if norm == 0:
+        raise ValueError("The combined image embedding is empty.")
+    return combined / norm
+
+
 def classify_category(query_embedding, examples, neighbors=3):
     query = np.asarray(query_embedding, dtype=np.float64).reshape(-1)
     if query.size == 0 or not np.isfinite(query).all():

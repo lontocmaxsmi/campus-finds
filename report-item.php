@@ -107,21 +107,31 @@ if ($isAdmin) {
                 <textarea id="item-description" name="description" rows="5" minlength="15" maxlength="2000" placeholder="Describe the item and any helpful identifying details. Do not include passwords or sensitive personal information." required></textarea>
               </div>
               <div class="field">
-                <label for="item-image">Photos <span class="field-optional">(optional, up to 4 images, max 10 MB each)</span></label>
-                <input
-                  id="item-image"
-                  name="image"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                >
+                <span class="field-label">Photos <span class="field-optional">(optional, up to 4 views, max 5 MB each)</span></span>
+                <div class="report-image-angle-grid" role="group" aria-label="Item photos by angle">
+                  <div class="report-image-angle-field">
+                    <label for="item-image-front">Front</label>
+                    <input id="item-image-front" class="item-angle-image" data-view-angle="front" type="file" accept="image/jpeg,image/png,image/webp">
+                  </div>
+                  <div class="report-image-angle-field">
+                    <label for="item-image-back">Back</label>
+                    <input id="item-image-back" class="item-angle-image" data-view-angle="back" type="file" accept="image/jpeg,image/png,image/webp">
+                  </div>
+                  <div class="report-image-angle-field">
+                    <label for="item-image-left">Left</label>
+                    <input id="item-image-left" class="item-angle-image" data-view-angle="left" type="file" accept="image/jpeg,image/png,image/webp">
+                  </div>
+                  <div class="report-image-angle-field">
+                    <label for="item-image-right">Right</label>
+                    <input id="item-image-right" class="item-angle-image" data-view-angle="right" type="file" accept="image/jpeg,image/png,image/webp">
+                  </div>
+                </div>
                 <p class="field-hint">
-                  You can upload up to 4 JPEG, PNG, or WebP images.
-                  Different angles of the item help with matching.
+                  Add any views you have; front, back, left, and right are optional.
                   Avoid photos showing student IDs, phone numbers, or private information.
                 </p>
                 <div id="image-preview" class="report-image-preview"></div>
-                <button class="filter-button category-suggestion-action" id="suggest-category-button" type="button" disabled>AI: Suggest category from photo</button>
+                <button class="filter-button category-suggestion-action" id="suggest-category-button" type="button" disabled>AI: Suggest category from photos</button>
                 <p class="field-hint" id="category-suggestion-message" role="status" aria-live="polite"></p>
                 <button class="filter-button category-suggestion-action" id="apply-category-suggestion" type="button" hidden>Use suggested category</button>
               </div>
@@ -137,7 +147,7 @@ if ($isAdmin) {
               <div id="privacy-consent-copy">
                 <p>Campus Finds will process your account details and the information and photos you provide to record and manage this lost-and-found report, review it, and help coordinate the return of an item.</p>
                 <p>Your report and photos may be accessed by authorized School Admin staff. Published item information may be shown to the campus community. Do not include passwords, full ID numbers, or other sensitive personal information.</p>
-                <p>If you request a category suggestion, the selected photo is analyzed on this server alongside photos from published reports. It is not sent to an external AI service.</p>
+                <p>If you request a category suggestion, the selected photos are analyzed on this server alongside photos from published reports. They are not sent to an external AI service.</p>
                 <p>Your information will be kept only as long as needed for these purposes and applicable CvSU records policies. You may ask about your personal data or exercise your data privacy rights through the CvSU Data Protection Officer using the university’s official channels.</p>
               </div>
               <label class="privacy-consent-check"><input id="privacy-consent-ack" type="checkbox" required> I have read this privacy notice and agree to submit the information in this report for these purposes.</label>
@@ -191,7 +201,7 @@ if ($isAdmin) {
   <script>
     const form = document.querySelector("#report-form");
     const message = document.querySelector("#report-message");
-    const imageInput = document.querySelector("#item-image");
+    const imageInputs = Array.from(document.querySelectorAll(".item-angle-image"));
     const imagePreview = document.querySelector("#image-preview");
     const categorySelect = document.querySelector("#item-category");
     const suggestCategoryButton = document.querySelector("#suggest-category-button");
@@ -364,33 +374,39 @@ let selectedImages = [];
 let suggestedCategory = null;
 let categorySuggestionRequest = 0;
 
-imageInput.addEventListener("change", () => {
-  const newFiles = Array.from(imageInput.files);
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+const photoAngleOrder = ["front", "back", "left", "right"];
+const photoAngleLabels = {
+  front: "Front",
+  back: "Back",
+  left: "Left",
+  right: "Right"
+};
+const allowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
 
-  if (selectedImages.length + newFiles.length > 4) {
-    message.textContent = "You can upload a maximum of 4 images.";
-    message.classList.add("error");
-    imageInput.value = "";
-    return;
-  }
+imageInputs.forEach((imageInput) => {
+  imageInput.addEventListener("change", () => {
+    const file = imageInput.files[0];
+    if (!file) return;
+    const angle = imageInput.dataset.viewAngle;
 
-  for (const file of newFiles) {
-    if (file.size > 5 * 1024 * 1024 || !allowedTypes.includes(file.type)) {
-      message.textContent = "Each image must be JPEG, PNG, or WebP and no larger than 10 MB.";
-      message.classList.add("error");
+    if (file.size > 5 * 1024 * 1024 || !allowedImageTypes.includes(file.type)) {
+      selectedImages = selectedImages.filter((image) => image.angle !== angle);
       imageInput.value = "";
+      renderImagePreviews();
+      message.textContent = "Each angle photo must be JPEG, PNG, or WebP and no larger than 5 MB.";
+      message.classList.add("error");
       return;
     }
-  }
 
-  message.textContent = "";
-  message.classList.remove("error");
-
-  selectedImages.push(...newFiles);
-  imageInput.value = "";
-
-  renderImagePreviews();
+    selectedImages = selectedImages.filter((image) => image.angle !== angle);
+    selectedImages.push({ file, angle });
+    selectedImages.sort(
+      (first, second) => photoAngleOrder.indexOf(first.angle) - photoAngleOrder.indexOf(second.angle)
+    );
+    message.textContent = "";
+    message.classList.remove("error");
+    renderImagePreviews();
+  });
 });
 
 function renderImagePreviews() {
@@ -400,26 +416,31 @@ function renderImagePreviews() {
   categorySuggestionMessage.classList.remove("error");
   suggestCategoryButton.disabled = selectedImages.length === 0;
   applyCategorySuggestionButton.hidden = true;
+  imagePreview.querySelectorAll("img").forEach((image) => URL.revokeObjectURL(image.src));
   imagePreview.innerHTML = "";
 
-  selectedImages.forEach((file, index) => {
+  selectedImages.forEach((selectedImage) => {
     const container = document.createElement("div");
     container.className = "selected-image-preview";
 
+    const angleLabel = document.createElement("strong");
+    angleLabel.textContent = photoAngleLabels[selectedImage.angle];
     const image = document.createElement("img");
-    image.src = URL.createObjectURL(file);
-    image.alt = `Selected item photo ${index + 1}`;
+    image.src = URL.createObjectURL(selectedImage.file);
+    image.alt = `${photoAngleLabels[selectedImage.angle]} view of the selected item`;
     image.className = "report-image-preview";
 
     const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.textContent = "Remove";
     removeButton.addEventListener("click", () => {
-      selectedImages.splice(index, 1);
+      selectedImages = selectedImages.filter((image) => image.angle !== selectedImage.angle);
+      const input = imageInputs.find((imageInput) => imageInput.dataset.viewAngle === selectedImage.angle);
+      if (input) input.value = "";
       renderImagePreviews();
     });
 
-    container.append(image, removeButton);
+    container.append(angleLabel, image, removeButton);
     imagePreview.appendChild(container);
   });
 }
@@ -431,10 +452,12 @@ suggestCategoryButton.addEventListener("click", async () => {
   suggestCategoryButton.disabled = true;
   applyCategorySuggestionButton.hidden = true;
   categorySuggestionMessage.classList.remove("error");
-  categorySuggestionMessage.textContent = "Analyzing the photo locally...";
+  categorySuggestionMessage.textContent = "Analyzing the selected photos locally...";
 
   try {
-    const imageData = await readImage(selectedImages[0]);
+    const imageData = await Promise.all(
+      selectedImages.map((selectedImage) => readImage(selectedImage.file))
+    );
     const response = await fetch("api.php?action=suggest-category", {
       method: "POST",
       credentials: "same-origin",
@@ -452,14 +475,14 @@ suggestCategoryButton.addEventListener("click", async () => {
 
     suggestedCategory = result.category;
     categorySuggestionMessage.textContent =
-      `AI suggestion: ${result.category}. Based on ${result.neighbors} similar report photo(s); ` +
+      `AI suggestion: ${result.category}. Based on ${result.neighbors} similar reports; ` +
       `nearest similarity ${result.nearestSimilarityPercent}% and vote share ${result.voteSharePercent}%. ` +
       "This is an estimate; review it before applying.";
     applyCategorySuggestionButton.hidden = false;
   } catch (error) {
     if (requestId !== categorySuggestionRequest) return;
     console.error("Unable to suggest an item category.", error);
-    categorySuggestionMessage.textContent = error.message || "Could not analyze the selected photo.";
+    categorySuggestionMessage.textContent = error.message || "Could not analyze the selected photos.";
     categorySuggestionMessage.classList.add("error");
   } finally {
     if (requestId === categorySuggestionRequest) {
@@ -493,13 +516,13 @@ applyCategorySuggestionButton.addEventListener("click", () => {
       try {
         const data = Object.fromEntries(new FormData(form).entries());
        data.imageData = await Promise.all(
-  selectedImages.map((file) => readImage(file))
-);
+         selectedImages.map((selectedImage) => readImage(selectedImage.file))
+       );
+       data.imageAngles = selectedImages.map((selectedImage) => selectedImage.angle);
         console.log(
           "Image data prefixes:",
           data.imageData.map((image) => image.slice(0, 40))
         );
-        delete data.image;
         const response = await fetch("api.php?action=report-item", {
           method: "POST",
           credentials: "same-origin",
