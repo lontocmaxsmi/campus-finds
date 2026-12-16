@@ -154,6 +154,8 @@ The School Admin dashboard includes **Smart match suggestions**. It uses a local
 
 The optional **Brand** field helps compare reports. Admins can also enter or correct brands directly in each match suggestion. When both reports have known but different brands, the suggestion score is capped below medium confidence; an unknown brand is not guessed. Suggestions are not proof of ownership and must be verified by School Admin. The current model has a small labeled dataset, so its score is an estimate and can produce false matches.
 
+In Admin **Lost & Found**, **Remove** hides a published report from public listings while retaining the report, photos, claims, and history. The Overview report table no longer exposes photo management.
+
 Student pages: `student-overview.php`, `browse-items.php`, `report-item.php`, `item-details.php?id=ITEM_ID`, `my-reports.php`, and `student-profile.php`. Admin moderation and registered accounts are in `admin-dashboard.php`.
 
 ## Public deployment

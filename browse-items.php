@@ -138,6 +138,7 @@ if ($isAdmin) {
   </div>
   <script>
     const isAdminBrowse = <?= $isAdmin ? 'true' : 'false' ?>;
+    const csrfToken = document.querySelector("[data-logout]").dataset.csrf;
     const filterForm = document.querySelector("#browse-filter");
     const itemGrid = document.querySelector("#item-grid");
     const emptyState = document.querySelector("#browse-empty");
@@ -288,6 +289,42 @@ if ($isAdmin) {
           footer.append(reporter, details, reviewClaims);
         } else {
           footer.append(reporter, details);
+        }
+        if (isAdminBrowse) {
+          const removeButton = document.createElement("button");
+          removeButton.type = "button";
+          removeButton.className = "admin-browse-remove-button";
+          removeButton.textContent = "Remove";
+          removeButton.addEventListener("click", async () => {
+            const confirmed = window.confirm(
+              `Remove "${item.title}" from public Lost & Found? The report, photos, claims, and history will be retained.`
+            );
+            if (!confirmed) return;
+
+            removeButton.disabled = true;
+            try {
+              const response = await fetch("api.php?action=admin-item-status", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+                body: JSON.stringify({ itemId: item.id, status: "rejected" })
+              });
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || "Could not remove the item.");
+
+              adminBrowseItems = adminBrowseItems.filter(
+                (candidate) => Number(candidate.id) !== Number(item.id)
+              );
+              applyAdminBrowseFilters();
+              message.textContent = result.message || "Item removed from public Lost & Found.";
+              await loadAdminBrowseSummary();
+            } catch (error) {
+              console.error("Unable to remove the item from public Lost & Found.", error);
+              message.textContent = error.message || "Could not remove the item.";
+              removeButton.disabled = false;
+            }
+          });
+          footer.append(removeButton);
         }
         content.append(date, tracking, footer);
         card.append(imageLink, content);

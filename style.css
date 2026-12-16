@@ -4515,6 +4515,26 @@ input {
   color: #fff;
 }
 
+.admin-browse-card .item-card-footer .admin-browse-remove-button {
+  padding: 5px 8px;
+  border: 1px solid #d59a8d;
+  border-radius: 5px;
+  background: #fff;
+  color: #9a4f3d;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-browse-card .item-card-footer .admin-browse-remove-button:hover:not(:disabled) {
+  background: #fae9e5;
+}
+
+.admin-browse-card .item-card-footer .admin-browse-remove-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .admin-browse-grid.admin-list-view {
   grid-template-columns: 1fr;
 }
