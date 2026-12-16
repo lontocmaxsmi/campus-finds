@@ -575,6 +575,16 @@ if ($method === 'GET' && $action === 'image') {
     }
 
     campus_require_csrf();
+    if ($action === 'suggest-category') {
+        campus_require_api_roles(['student', 'staff', 'admin', 'super_admin']);
+        $suggestionInput = json_decode(file_get_contents('php://input') ?: '', true);
+        if (!is_array($suggestionInput)) {
+            campus_json(['error' => 'Invalid request data.'], 400);
+        }
+        [$imageData] = campus_decode_item_image($suggestionInput['imageData'] ?? null);
+        campus_json(campus_ml_suggest_item_category($imageData));
+    }
+
     if ($action === 'logout') {
         $user = campus_current_user();
         if ($user && in_array($user['role'], ['admin', 'super_admin'], true)) {

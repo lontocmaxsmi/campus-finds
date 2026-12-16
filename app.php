@@ -968,6 +968,158 @@ function campus_ml_image_embeddings(array $items): array
     }
 }
 
+function campus_ml_suggest_item_category(string $imageData): array
+{
+    $database = campus_db();
+    $allowedCategories = [
+        'Electronics',
+        'ID / Cards',
+        'Books & School Supplies',
+        'Personal Items',
+        'Clothing & Accessories',
+        'Keys',
+        'Other',
+    ];
+    $referenceItems = $database->query(
+        "SELECT i.id, i.category
+         FROM items i
+         WHERE i.status = 'published'
+           AND EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id)
+         ORDER BY i.created_at DESC, i.id DESC
+         LIMIT 60"
+    )->fetchAll(PDO::FETCH_ASSOC);
+
+    $temporaryFiles = [];
+    $manifestPath = null;
+
+    try {
+        $queryImagePath = tempnam(sys_get_temp_dir(), 'campus_category_query_');
+        if ($queryImagePath === false) {
+            throw new RuntimeException('Could not create a temporary image file.');
+        }
+        $temporaryFiles[] = $queryImagePath;
+
+        if (file_put_contents($queryImagePath, $imageData) === false) {
+            throw new RuntimeException('Could not save the selected image.');
+        }
+
+        $imageStatement = $database->prepare(
+            'SELECT image_data FROM item_images WHERE item_id = :item_id'
+        );
+        $references = [];
+
+        foreach ($referenceItems as $item) {
+            $itemId = (int) $item['id'];
+            $category = trim((string) $item['category']);
+            if ($itemId <= 0 || !in_array($category, $allowedCategories, true)) {
+                continue;
+            }
+
+            $imageStatement->execute(['item_id' => $itemId]);
+            $referenceImage = $imageStatement->fetchColumn();
+            if ($referenceImage === false) {
+                continue;
+            }
+
+            $referenceImagePath = tempnam(sys_get_temp_dir(), 'campus_category_ref_');
+            if ($referenceImagePath === false) {
+                throw new RuntimeException('Could not create a temporary reference image file.');
+            }
+            $temporaryFiles[] = $referenceImagePath;
+
+            if (file_put_contents($referenceImagePath, $referenceImage) === false) {
+                throw new RuntimeException('Could not save a reference image.');
+            }
+
+            $references[] = [
+                'item_id' => (string) $itemId,
+                'category' => $category,
+                'images' => [$referenceImagePath],
+            ];
+        }
+
+        if (count($references) < 3) {
+            return [
+                'available' => false,
+                'message' => 'At least three published reports with photos are needed before image category suggestions are available.',
+            ];
+        }
+
+        $manifestPath = tempnam(sys_get_temp_dir(), 'campus_category_manifest_');
+        if ($manifestPath === false) {
+            throw new RuntimeException('Could not create the category recognition manifest.');
+        }
+
+        $manifest = json_encode([
+            'query' => $queryImagePath,
+            'references' => $references,
+        ], JSON_THROW_ON_ERROR);
+        if (file_put_contents($manifestPath, $manifest) === false) {
+            throw new RuntimeException('Could not write the category recognition manifest.');
+        }
+
+        $pythonPath = __DIR__ . DIRECTORY_SEPARATOR . '.venv'
+            . DIRECTORY_SEPARATOR . 'Scripts'
+            . DIRECTORY_SEPARATOR . 'python.exe';
+        $scriptPath = __DIR__ . DIRECTORY_SEPARATOR . 'ai'
+            . DIRECTORY_SEPARATOR . 'category_matcher.py';
+        $process = proc_open(
+            [$pythonPath, $scriptPath, '--manifest', $manifestPath],
+            [
+                0 => ['pipe', 'r'],
+                1 => ['pipe', 'w'],
+                2 => ['pipe', 'w'],
+            ],
+            $pipes
+        );
+
+        if (!is_resource($process)) {
+            throw new RuntimeException('Could not start the local image category model.');
+        }
+
+        fclose($pipes[0]);
+        $output = stream_get_contents($pipes[1]);
+        $errorOutput = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        $exitCode = proc_close($process);
+        $result = json_decode($output, true);
+
+        if ($exitCode !== 0 || !is_array($result) || isset($result['error'])) {
+            throw new RuntimeException(
+                'Image category recognition failed: '
+                . ($result['error'] ?? $errorOutput ?: 'Invalid Python response.')
+            );
+        }
+
+        if (!is_array($result['suggestion'] ?? null)) {
+            return [
+                'available' => false,
+                'message' => 'The selected photo did not produce a usable category suggestion.',
+            ];
+        }
+
+        return [
+            'available' => true,
+            'category' => (string) $result['suggestion']['category'],
+            'voteSharePercent' => (int) $result['suggestion']['vote_share_percent'],
+            'nearestSimilarityPercent' => (int) $result['suggestion']['nearest_similarity_percent'],
+            'neighbors' => (int) $result['suggestion']['neighbors'],
+        ];
+    } finally {
+        foreach ($temporaryFiles as $temporaryFile) {
+            if (is_file($temporaryFile)) {
+                unlink($temporaryFile);
+            }
+        }
+
+        if ($manifestPath !== null && is_file($manifestPath)) {
+            unlink($manifestPath);
+        }
+    }
+}
+
 require_once __DIR__ . '/ai-bridge/random_forest_features.php';
 
 function campus_rf_predict_pairs(array $featureRows): array

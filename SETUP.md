@@ -140,7 +140,13 @@ The **Browse lost and found** page also supports AI-assisted image search with u
 
 ### AI photo search
 
-External AI photo search is not enabled. Students can still upload report photos, and the local lost/found matcher can compare report images without sending them to an external AI API.
+External AI photo search is not enabled. The report form does provide local image-based category suggestions; no report image is sent to an external AI API.
+
+### Local image category recognition
+
+When a student or School Admin selects a report photo, they can ask the form to suggest a category. The image is decoded as RGB, resized to 224x224, and normalized before the local MobileNetV3 model converts it into an embedding. A weighted k-nearest-neighbor algorithm compares that embedding with up to 60 recent published reports that have photos and categories. At least three such reports are required. The user must review and apply the suggestion; it does not automatically change or submit the category.
+
+This is example-based recognition: it learns from categories people selected for existing campus reports. Its vote share and image similarity are estimates, not calibrated confidence scores. Accuracy depends on having representative, correctly categorized report photos, and administrators should verify results.
 
 ### Local machine-learning match suggestions
 

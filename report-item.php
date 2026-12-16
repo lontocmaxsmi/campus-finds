@@ -121,6 +121,9 @@ if ($isAdmin) {
                   Avoid photos showing student IDs, phone numbers, or private information.
                 </p>
                 <div id="image-preview" class="report-image-preview"></div>
+                <button class="filter-button category-suggestion-action" id="suggest-category-button" type="button" disabled>AI: Suggest category from photo</button>
+                <p class="field-hint" id="category-suggestion-message" role="status" aria-live="polite"></p>
+                <button class="filter-button category-suggestion-action" id="apply-category-suggestion" type="button" hidden>Use suggested category</button>
               </div>
               <div class="profile-actions">
                 <button class="submit-button" id="submit-report" type="submit">Submit report</button>
@@ -134,6 +137,7 @@ if ($isAdmin) {
               <div id="privacy-consent-copy">
                 <p>Campus Finds will process your account details and the information and photos you provide to record and manage this lost-and-found report, review it, and help coordinate the return of an item.</p>
                 <p>Your report and photos may be accessed by authorized School Admin staff. Published item information may be shown to the campus community. Do not include passwords, full ID numbers, or other sensitive personal information.</p>
+                <p>If you request a category suggestion, the selected photo is analyzed on this server alongside photos from published reports. It is not sent to an external AI service.</p>
                 <p>Your information will be kept only as long as needed for these purposes and applicable CvSU records policies. You may ask about your personal data or exercise your data privacy rights through the CvSU Data Protection Officer using the university’s official channels.</p>
               </div>
               <label class="privacy-consent-check"><input id="privacy-consent-ack" type="checkbox" required> I have read this privacy notice and agree to submit the information in this report for these purposes.</label>
@@ -189,6 +193,10 @@ if ($isAdmin) {
     const message = document.querySelector("#report-message");
     const imageInput = document.querySelector("#item-image");
     const imagePreview = document.querySelector("#image-preview");
+    const categorySelect = document.querySelector("#item-category");
+    const suggestCategoryButton = document.querySelector("#suggest-category-button");
+    const categorySuggestionMessage = document.querySelector("#category-suggestion-message");
+    const applyCategorySuggestionButton = document.querySelector("#apply-category-suggestion");
     const submitButton = document.querySelector("#submit-report");
     const privacyConsentDialog = document.querySelector("#privacy-consent-dialog");
     const privacyConsentAck = document.querySelector("#privacy-consent-ack");
@@ -353,6 +361,8 @@ if ($isAdmin) {
 
    
 let selectedImages = [];
+let suggestedCategory = null;
+let categorySuggestionRequest = 0;
 
 imageInput.addEventListener("change", () => {
   const newFiles = Array.from(imageInput.files);
@@ -384,6 +394,12 @@ imageInput.addEventListener("change", () => {
 });
 
 function renderImagePreviews() {
+  categorySuggestionRequest += 1;
+  suggestedCategory = null;
+  categorySuggestionMessage.textContent = "";
+  categorySuggestionMessage.classList.remove("error");
+  suggestCategoryButton.disabled = selectedImages.length === 0;
+  applyCategorySuggestionButton.hidden = true;
   imagePreview.innerHTML = "";
 
   selectedImages.forEach((file, index) => {
@@ -407,6 +423,59 @@ function renderImagePreviews() {
     imagePreview.appendChild(container);
   });
 }
+
+suggestCategoryButton.addEventListener("click", async () => {
+  if (selectedImages.length === 0) return;
+
+  const requestId = ++categorySuggestionRequest;
+  suggestCategoryButton.disabled = true;
+  applyCategorySuggestionButton.hidden = true;
+  categorySuggestionMessage.classList.remove("error");
+  categorySuggestionMessage.textContent = "Analyzing the photo locally...";
+
+  try {
+    const imageData = await readImage(selectedImages[0]);
+    const response = await fetch("api.php?action=suggest-category", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+      body: JSON.stringify({ imageData })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not suggest a category.");
+    if (requestId !== categorySuggestionRequest) return;
+
+    if (!result.available) {
+      categorySuggestionMessage.textContent = result.message || "A category suggestion is not available.";
+      return;
+    }
+
+    suggestedCategory = result.category;
+    categorySuggestionMessage.textContent =
+      `AI suggestion: ${result.category}. Based on ${result.neighbors} similar report photo(s); ` +
+      `nearest similarity ${result.nearestSimilarityPercent}% and vote share ${result.voteSharePercent}%. ` +
+      "This is an estimate; review it before applying.";
+    applyCategorySuggestionButton.hidden = false;
+  } catch (error) {
+    if (requestId !== categorySuggestionRequest) return;
+    console.error("Unable to suggest an item category.", error);
+    categorySuggestionMessage.textContent = error.message || "Could not analyze the selected photo.";
+    categorySuggestionMessage.classList.add("error");
+  } finally {
+    if (requestId === categorySuggestionRequest) {
+      suggestCategoryButton.disabled = selectedImages.length === 0;
+    }
+  }
+});
+
+applyCategorySuggestionButton.addEventListener("click", () => {
+  if (!suggestedCategory) return;
+  categorySelect.value = suggestedCategory;
+  categorySuggestionMessage.textContent =
+    `Category set to ${suggestedCategory}. Review it and change it if needed.`;
+  applyCategorySuggestionButton.hidden = true;
+  suggestedCategory = null;
+});
 
 
     form.addEventListener("submit", async (event) => {

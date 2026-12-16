@@ -3248,6 +3248,14 @@ input {
   background: #edf4eb;
 }
 
+.category-suggestion-action {
+  margin-top: 8px;
+}
+
+#apply-category-suggestion[hidden] {
+  display: none;
+}
+
 .browse-toolbar {
   margin: 0 0 15px;
   padding: 12px;
