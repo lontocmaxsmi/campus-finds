@@ -1,13 +1,19 @@
 <?php
 declare(strict_types=1);
 
-function campus_student_sidebar(string $active, string $csrfToken): void
+function campus_student_sidebar(string $active, string $csrfToken, string $role = ''): void
 {
+    if ($role === '') {
+        $sessionUser = campus_current_user();
+        $role = (string) ($sessionUser['role'] ?? 'student');
+    }
+    $isStaff = $role === 'staff';
     $links = [
         'overview' => ['student-overview.php', '▦', 'Overview'],
         'browse' => ['browse-items.php?type=found', '⌕', 'View found items'],
         'report' => ['report-item.php', '＋', 'Report Items'],
         'reports' => ['my-reports.php', '▤', 'My reports & claims'],
+        'tracking' => ['track-item.php', '⌁', 'Track ticket'],
         'history' => ['student-history.php', '◷', 'My history'],
         'profile' => ['student-profile.php', '♙', 'My profile'],
     ];
@@ -23,10 +29,18 @@ function campus_student_sidebar(string $active, string $csrfToken): void
       </a>
       <div class="dashboard-nav-group">
         <a class="dashboard-product" href="student-overview.php">
-          <strong class="dashboard-system-name">ONLINE LOST AND FOUND MANAGEMENT FOR THE STUDENTS OF CAVITE STATE UNIVERSITY-CAVITE CITY CAMPUS</strong>
+          <strong class="dashboard-system-name">Campus Finds</strong>
           <span>Student &amp; Staff Portal</span>
         </a>
-        <nav class="dashboard-nav" aria-label="Student navigation">
+        <div class="student-workspace-card">
+          <span class="student-workspace-icon" aria-hidden="true">+</span>
+          <span>
+            <strong><?= $isStaff ? 'Staff workspace' : 'Student workspace' ?></strong>
+            <small>Reports, tracking, and safe returns</small>
+          </span>
+        </div>
+        <p class="dashboard-nav-label">Campus services</p>
+        <nav class="dashboard-nav" aria-label="Student and staff navigation">
           <?php foreach ($links as $key => [$url, $icon, $label]): ?>
             <a href="<?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8') ?>"<?= $active === $key ? ' class="active" aria-current="page"' : '' ?>>
               <span aria-hidden="true"><?= htmlspecialchars($icon, ENT_QUOTES, 'UTF-8') ?></span>
@@ -56,9 +70,12 @@ function campus_student_topbar(array $user): void
     $name = trim($user['firstName'] . ' ' . $user['lastName']);
     $initial = function_exists('mb_substr') ? mb_substr($name, 0, 1, 'UTF-8') : substr($name, 0, 1);
     $initial = function_exists('mb_strtoupper') ? mb_strtoupper($initial, 'UTF-8') : strtoupper($initial);
+    $portalLabel = ($user['role'] ?? '') === 'staff' ? 'Staff account' : 'Student account';
     ?>
     <header class="dashboard-topbar student-dashboard-topbar">
-      <div class="student-notifications">
+      <span class="dashboard-campus-name"><span class="mini-seal" aria-hidden="true">Cv</span> Cavite City Campus <span class="portal-pill"><?= htmlspecialchars($portalLabel, ENT_QUOTES, 'UTF-8') ?></span></span>
+      <div class="student-topbar-actions">
+        <div class="student-notifications">
         <button type="button" class="student-notification-button" id="student-notification-toggle" aria-label="New lost and found reports" aria-expanded="false" aria-controls="student-notification-panel">
           <span aria-hidden="true">♧</span>
           <span class="student-notification-count" id="student-notification-count" hidden>0</span>
@@ -71,15 +88,15 @@ function campus_student_topbar(array $user): void
           <div class="student-notification-list" id="student-notification-list" aria-live="polite"></div>
           <a class="student-notification-view-all" href="browse-items.php">View all reports</a>
         </section>
-      </div>
-      <div class="dashboard-user">
-        <a class="dashboard-profile-link" href="student-profile.php" aria-label="Open student profile">
+        </div>
+        <div class="dashboard-user">
+        <a class="dashboard-profile-link" href="student-profile.php" aria-label="Open account profile">
           <span class="user-avatar" id="user-avatar" aria-hidden="true"><?= htmlspecialchars($initial, ENT_QUOTES, 'UTF-8') ?></span>
           <span class="user-name"><span id="user-name"><?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?></span><small id="user-program"><?= htmlspecialchars($user['program'] ?: 'Cavite City Campus', ENT_QUOTES, 'UTF-8') ?></small></span>
         </a>
+        </div>
       </div>
     </header>
-    <?php campus_chat_widget(campus_csrf_token()); ?>
     <script>
       (() => {
         const toggle = document.querySelector("#student-notification-toggle");

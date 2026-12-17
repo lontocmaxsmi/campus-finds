@@ -47,17 +47,16 @@ if ($isAdmin) {
               </div>
               <p class="report-type-prompt">Select an option above to open the report form</p>
             </section>
-            <?php if (!$isAdmin): ?>
-              <aside class="report-guidance">
-                <h2>Keep your report safe</h2>
-                <ul>
-                  <li>Do not post passwords or full card/ID numbers.</li>
-                  <li>Specific proof of ownership should be sent privately through a claim.</li>
-                  <li>New reports appear in student browse right away. Do not include private information.</li>
-                  <li>Bring your student ID when coordinating an item return.</li>
-                </ul>
-              </aside>
-            <?php endif; ?>
+            <aside class="report-guidance">
+              <span class="guide-shield" aria-hidden="true">â™§</span>
+              <h2>Keep your report safe</h2>
+              <ul>
+                <li>Do not post passwords or full card/ID numbers.</li>
+                <li>Specific proof of ownership should be sent privately through a claim.</li>
+                <li>New reports appear in student browse right away. Do not include private information.</li>
+                <li>Bring your student ID when coordinating an item return.</li>
+              </ul>
+            </aside>
           </div>
           <form class="profile-card report-form<?= $isAdmin ? ' admin-item-report-form' : '' ?>" id="report-form" hidden>
             <input id="item-type" name="itemType" type="hidden" value="">
@@ -69,11 +68,6 @@ if ($isAdmin) {
               <div class="field">
                 <label for="item-title">Item name</label>
                 <input id="item-title" name="title" type="text" maxlength="120" placeholder="e.g. Green water bottle" required>
-              </div>
-              <div class="field">
-                <label for="item-brand">Brand <span class="field-optional">(optional)</span></label>
-                <input id="item-brand" name="brand" type="text" maxlength="100" placeholder="e.g. Adidas">
-                <p class="field-hint">Enter the brand only if you know it. Leave blank if it is unknown; the matcher will not guess.</p>
               </div>
               <div class="report-form-grid">
                 <div class="field">
@@ -107,33 +101,20 @@ if ($isAdmin) {
                 <textarea id="item-description" name="description" rows="5" minlength="15" maxlength="2000" placeholder="Describe the item and any helpful identifying details. Do not include passwords or sensitive personal information." required></textarea>
               </div>
               <div class="field">
-                <span class="field-label">Photos <span class="field-optional">(optional, up to 4 views, max 5 MB each)</span></span>
-                <div class="report-image-angle-grid" role="group" aria-label="Item photos by angle">
-                  <div class="report-image-angle-field">
-                    <label for="item-image-front">Front</label>
-                    <input id="item-image-front" class="item-angle-image" data-view-angle="front" type="file" accept="image/jpeg,image/png,image/webp">
-                  </div>
-                  <div class="report-image-angle-field">
-                    <label for="item-image-back">Back</label>
-                    <input id="item-image-back" class="item-angle-image" data-view-angle="back" type="file" accept="image/jpeg,image/png,image/webp">
-                  </div>
-                  <div class="report-image-angle-field">
-                    <label for="item-image-left">Left</label>
-                    <input id="item-image-left" class="item-angle-image" data-view-angle="left" type="file" accept="image/jpeg,image/png,image/webp">
-                  </div>
-                  <div class="report-image-angle-field">
-                    <label for="item-image-right">Right</label>
-                    <input id="item-image-right" class="item-angle-image" data-view-angle="right" type="file" accept="image/jpeg,image/png,image/webp">
-                  </div>
-                </div>
+                <label for="item-image">Photos <span class="field-optional">(optional, up to 4 images, max 10 MB each)</span></label>
+                <input
+                  id="item-image"
+                  name="image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                >
                 <p class="field-hint">
-                  Add any views you have; front, back, left, and right are optional.
+                  You can upload up to 4 JPEG, PNG, or WebP images.
+                  Different angles of the item help with matching.
                   Avoid photos showing student IDs, phone numbers, or private information.
                 </p>
                 <div id="image-preview" class="report-image-preview"></div>
-                <button class="filter-button category-suggestion-action" id="suggest-category-button" type="button" disabled>AI: Suggest category from photos</button>
-                <p class="field-hint" id="category-suggestion-message" role="status" aria-live="polite"></p>
-                <button class="filter-button category-suggestion-action" id="apply-category-suggestion" type="button" hidden>Use suggested category</button>
               </div>
               <div class="profile-actions">
                 <button class="submit-button" id="submit-report" type="submit">Submit report</button>
@@ -147,7 +128,6 @@ if ($isAdmin) {
               <div id="privacy-consent-copy">
                 <p>Campus Finds will process your account details and the information and photos you provide to record and manage this lost-and-found report, review it, and help coordinate the return of an item.</p>
                 <p>Your report and photos may be accessed by authorized School Admin staff. Published item information may be shown to the campus community. Do not include passwords, full ID numbers, or other sensitive personal information.</p>
-                <p>If you request a category suggestion, the selected photos are analyzed on this server alongside photos from published reports. They are not sent to an external AI service.</p>
                 <p>Your information will be kept only as long as needed for these purposes and applicable CvSU records policies. You may ask about your personal data or exercise your data privacy rights through the CvSU Data Protection Officer using the university’s official channels.</p>
               </div>
               <label class="privacy-consent-check"><input id="privacy-consent-ack" type="checkbox" required> I have read this privacy notice and agree to submit the information in this report for these purposes.</label>
@@ -193,7 +173,7 @@ if ($isAdmin) {
         </section>
         <footer class="dashboard-footer">
           <span>Campus Finds · A service for the CvSU Cavite City Campus community</span>
-          <?php if (!$isAdmin): ?><span>Reports and images are stored in the campus database.</span><?php endif; ?>
+          <span>Reports and images are stored in the campus database.</span>
         </footer>
       </div>
     </main>
@@ -201,12 +181,8 @@ if ($isAdmin) {
   <script>
     const form = document.querySelector("#report-form");
     const message = document.querySelector("#report-message");
-    const imageInputs = Array.from(document.querySelectorAll(".item-angle-image"));
+    const imageInput = document.querySelector("#item-image");
     const imagePreview = document.querySelector("#image-preview");
-    const categorySelect = document.querySelector("#item-category");
-    const suggestCategoryButton = document.querySelector("#suggest-category-button");
-    const categorySuggestionMessage = document.querySelector("#category-suggestion-message");
-    const applyCategorySuggestionButton = document.querySelector("#apply-category-suggestion");
     const submitButton = document.querySelector("#submit-report");
     const privacyConsentDialog = document.querySelector("#privacy-consent-dialog");
     const privacyConsentAck = document.querySelector("#privacy-consent-ack");
@@ -371,134 +347,60 @@ if ($isAdmin) {
 
    
 let selectedImages = [];
-let suggestedCategory = null;
-let categorySuggestionRequest = 0;
 
-const photoAngleOrder = ["front", "back", "left", "right"];
-const photoAngleLabels = {
-  front: "Front",
-  back: "Back",
-  left: "Left",
-  right: "Right"
-};
-const allowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
+imageInput.addEventListener("change", () => {
+  const newFiles = Array.from(imageInput.files);
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
-imageInputs.forEach((imageInput) => {
-  imageInput.addEventListener("change", () => {
-    const file = imageInput.files[0];
-    if (!file) return;
-    const angle = imageInput.dataset.viewAngle;
+  if (selectedImages.length + newFiles.length > 4) {
+    message.textContent = "You can upload a maximum of 4 images.";
+    message.classList.add("error");
+    imageInput.value = "";
+    return;
+  }
 
-    if (file.size > 5 * 1024 * 1024 || !allowedImageTypes.includes(file.type)) {
-      selectedImages = selectedImages.filter((image) => image.angle !== angle);
-      imageInput.value = "";
-      renderImagePreviews();
-      message.textContent = "Each angle photo must be JPEG, PNG, or WebP and no larger than 5 MB.";
+  for (const file of newFiles) {
+    if (file.size > 5 * 1024 * 1024 || !allowedTypes.includes(file.type)) {
+      message.textContent = "Each image must be JPEG, PNG, or WebP and no larger than 10 MB.";
       message.classList.add("error");
+      imageInput.value = "";
       return;
     }
+  }
 
-    selectedImages = selectedImages.filter((image) => image.angle !== angle);
-    selectedImages.push({ file, angle });
-    selectedImages.sort(
-      (first, second) => photoAngleOrder.indexOf(first.angle) - photoAngleOrder.indexOf(second.angle)
-    );
-    message.textContent = "";
-    message.classList.remove("error");
-    renderImagePreviews();
-  });
+  message.textContent = "";
+  message.classList.remove("error");
+
+  selectedImages.push(...newFiles);
+  imageInput.value = "";
+
+  renderImagePreviews();
 });
 
 function renderImagePreviews() {
-  categorySuggestionRequest += 1;
-  suggestedCategory = null;
-  categorySuggestionMessage.textContent = "";
-  categorySuggestionMessage.classList.remove("error");
-  suggestCategoryButton.disabled = selectedImages.length === 0;
-  applyCategorySuggestionButton.hidden = true;
-  imagePreview.querySelectorAll("img").forEach((image) => URL.revokeObjectURL(image.src));
   imagePreview.innerHTML = "";
 
-  selectedImages.forEach((selectedImage) => {
+  selectedImages.forEach((file, index) => {
     const container = document.createElement("div");
     container.className = "selected-image-preview";
 
-    const angleLabel = document.createElement("strong");
-    angleLabel.textContent = photoAngleLabels[selectedImage.angle];
     const image = document.createElement("img");
-    image.src = URL.createObjectURL(selectedImage.file);
-    image.alt = `${photoAngleLabels[selectedImage.angle]} view of the selected item`;
+    image.src = URL.createObjectURL(file);
+    image.alt = `Selected item photo ${index + 1}`;
     image.className = "report-image-preview";
 
     const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.textContent = "Remove";
     removeButton.addEventListener("click", () => {
-      selectedImages = selectedImages.filter((image) => image.angle !== selectedImage.angle);
-      const input = imageInputs.find((imageInput) => imageInput.dataset.viewAngle === selectedImage.angle);
-      if (input) input.value = "";
+      selectedImages.splice(index, 1);
       renderImagePreviews();
     });
 
-    container.append(angleLabel, image, removeButton);
+    container.append(image, removeButton);
     imagePreview.appendChild(container);
   });
 }
-
-suggestCategoryButton.addEventListener("click", async () => {
-  if (selectedImages.length === 0) return;
-
-  const requestId = ++categorySuggestionRequest;
-  suggestCategoryButton.disabled = true;
-  applyCategorySuggestionButton.hidden = true;
-  categorySuggestionMessage.classList.remove("error");
-  categorySuggestionMessage.textContent = "Analyzing the selected photos locally...";
-
-  try {
-    const imageData = await Promise.all(
-      selectedImages.map((selectedImage) => readImage(selectedImage.file))
-    );
-    const response = await fetch("api.php?action=suggest-category", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-      body: JSON.stringify({ imageData })
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Could not suggest a category.");
-    if (requestId !== categorySuggestionRequest) return;
-
-    if (!result.available) {
-      categorySuggestionMessage.textContent = result.message || "A category suggestion is not available.";
-      return;
-    }
-
-    suggestedCategory = result.category;
-    categorySuggestionMessage.textContent =
-      `AI suggestion: ${result.category}. Based on ${result.neighbors} similar reports; ` +
-      `nearest similarity ${result.nearestSimilarityPercent}% and vote share ${result.voteSharePercent}%. ` +
-      "This is an estimate; review it before applying.";
-    applyCategorySuggestionButton.hidden = false;
-  } catch (error) {
-    if (requestId !== categorySuggestionRequest) return;
-    console.error("Unable to suggest an item category.", error);
-    categorySuggestionMessage.textContent = error.message || "Could not analyze the selected photos.";
-    categorySuggestionMessage.classList.add("error");
-  } finally {
-    if (requestId === categorySuggestionRequest) {
-      suggestCategoryButton.disabled = selectedImages.length === 0;
-    }
-  }
-});
-
-applyCategorySuggestionButton.addEventListener("click", () => {
-  if (!suggestedCategory) return;
-  categorySelect.value = suggestedCategory;
-  categorySuggestionMessage.textContent =
-    `Category set to ${suggestedCategory}. Review it and change it if needed.`;
-  applyCategorySuggestionButton.hidden = true;
-  suggestedCategory = null;
-});
 
 
     form.addEventListener("submit", async (event) => {
@@ -516,13 +418,13 @@ applyCategorySuggestionButton.addEventListener("click", () => {
       try {
         const data = Object.fromEntries(new FormData(form).entries());
        data.imageData = await Promise.all(
-         selectedImages.map((selectedImage) => readImage(selectedImage.file))
-       );
-       data.imageAngles = selectedImages.map((selectedImage) => selectedImage.angle);
+  selectedImages.map((file) => readImage(file))
+);
         console.log(
           "Image data prefixes:",
           data.imageData.map((image) => image.slice(0, 40))
         );
+        delete data.image;
         const response = await fetch("api.php?action=report-item", {
           method: "POST",
           credentials: "same-origin",

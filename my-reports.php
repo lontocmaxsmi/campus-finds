@@ -29,6 +29,17 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
             <a class="action-link" href="browse-items.php?type=found">⌕ Browse found items</a>
           </div>
         </div>
+        <section class="portal-command-hero" aria-labelledby="portal-command-heading">
+          <div>
+            <p class="dashboard-eyebrow">Personal activity center</p>
+            <h2 id="portal-command-heading">Keep every report easy to follow.</h2>
+            <p>Review your item reports, ownership claims, tracking numbers, and the latest status updates in one place.</p>
+          </div>
+          <div class="portal-command-status">
+            <span><i aria-hidden="true"></i> Account updates active</span>
+            <small>Your reports stay private</small>
+          </div>
+        </section>
         <p class="inline-message" id="activity-message" role="status" aria-live="polite"></p>
         <div class="activity-columns">
           <section class="admin-panel activity-panel" aria-labelledby="my-reports-heading">
@@ -93,8 +104,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
     const claimStatusMessages = {
       pending: "Your claim is waiting for School Admin review.",
       processing: "School Admin verified your ownership proof. The claim is awaiting a decision.",
-      approved: "Your claim was approved. The item is awaiting pickup preparation.",
-      ready_for_pickup: "Your item is ready for pickup at the OSAS Department. Please present your student ID for verification.",
+           ready_for_pickup: "Your item is ready for pickup. Contact School Admin to arrange collection.",
       rejected: "Your ownership claim was declined."
     };
 
