@@ -62,7 +62,6 @@ if ($isAdmin) {
           </div>
 
           <aside class="tracking-help-card" aria-labelledby="tracking-help-heading">
-            <span class="tracking-help-icon" aria-hidden="true">✓</span>
             <p class="dashboard-eyebrow">How it works</p>
             <h2 id="tracking-help-heading">One code, one live update.</h2>
             <ol>

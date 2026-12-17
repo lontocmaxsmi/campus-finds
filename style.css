@@ -321,8 +321,67 @@ input {
   padding: 54px 0;
 }
 
+.policy-page .main {
+  overflow: visible;
+}
+
+.policy-page .login-area {
+  align-items: start;
+  padding: 38px 0;
+}
+
 .login-card {
   width: min(100%, 400px);
+}
+
+.policy-page .policy-card {
+  width: min(100%, 760px);
+  padding: clamp(24px, 4vw, 36px);
+  border: 1px solid #e3e9e1;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 84%);
+  box-shadow: 0 16px 38px rgb(21 63 48 / 8%);
+}
+
+.policy-page .policy-card h1 {
+  margin: 0 0 14px;
+  text-align: left;
+}
+
+.policy-page .policy-card h2 {
+  margin: 0 0 10px;
+  color: #214534;
+  font-size: 19px;
+}
+
+.policy-page .policy-card p,
+.policy-page .policy-card li {
+  color: #68786e;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.policy-page .policy-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 0 24px;
+}
+
+.policy-page .policy-nav a,
+.policy-page .policy-card a {
+  color: #356b4d;
+}
+
+.policy-page .policy-card section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e9e2;
+  scroll-margin-top: 20px;
+}
+
+.policy-page .policy-card li + li {
+  margin-top: 8px;
 }
 
 .register-area {
@@ -5294,13 +5353,6 @@ input {
   line-height: 1.5;
 }
 
-.tracking-input-hint::before {
-  margin-right: 6px;
-  color: #398052;
-  content: '✓';
-  font-weight: 800;
-}
-
 .tracking-message:empty {
   display: none;
 }
@@ -5318,19 +5370,6 @@ input {
   background: linear-gradient(150deg, #f4faf3 0%, #e4f0e6 100%);
 }
 
-.tracking-help-icon {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  margin-bottom: 8px;
-  place-items: center;
-  border-radius: 11px;
-  background: #dceede;
-  color: #2f7650;
-  font-size: 17px;
-  font-weight: 800;
-}
-
 .tracking-help-card h2 {
   max-width: 230px;
   font-family: Georgia, 'Times New Roman', serif;
@@ -5340,9 +5379,9 @@ input {
 
 .tracking-help-card ol {
   display: grid;
-  flex: 1;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  flex: 0 0 auto;
+  grid-template-rows: repeat(3, auto);
+  gap: 0;
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
@@ -5363,6 +5402,7 @@ input {
 
 .tracking-help-card li::before {
   display: grid;
+  grid-row: 1 / span 2;
   align-self: center;
   width: 22px;
   height: 22px;
