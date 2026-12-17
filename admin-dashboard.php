@@ -100,13 +100,13 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
           <div class="admin-panel-heading">
             <div>
               <h2 id="smart-match-heading">Smart match suggestions</h2>
-              <p>Local machine-learning analysis compares lost and found reports for possible matches.</p>
+              <p>Local text and image matching ranks similar reports and shows who submitted the lost report. Staff must verify each match before contacting anyone.</p>
             </div>
           </div>
           <p class="admin-count-pill" id="smart-match-count" aria-live="polite">Loading…</p>
           <div class="admin-table-wrap">
             <table class="admin-table">
-              <thead><tr><th>Lost report</th><th>Possible found report</th><th>Match score</th><th>Why it was suggested</th></tr></thead>
+              <thead><tr><th>Lost report / submitted by</th><th>Possible found report</th><th>Match score</th><th>Why it was suggested</th></tr></thead>
               <tbody id="smart-match-rows"></tbody>
             </table>
           </div>
@@ -496,7 +496,11 @@ async function openItemPhotoManager(item) {
       link.href = `item-details.php?id=${encodeURIComponent(item.id)}`;
       link.textContent = `${item.title || "Untitled report"} (${typeLabel})`;
       const details = document.createElement("small");
-      details.textContent = [item.category, item.location, item.incident_date].filter(Boolean).join(" · ");
+      const reportDetails = [item.category, item.location, item.incident_date].filter(Boolean).join(" · ");
+      const reportedBy = typeLabel === "lost" && item.reporter_name
+        ? `Reported by ${item.reporter_name}`
+        : "";
+      details.textContent = [reportedBy, reportDetails].filter(Boolean).join(" · ");
       wrapper.append(link, details);
       return wrapper;
     }

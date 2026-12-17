@@ -127,6 +127,7 @@ if ($isAdmin) {
               <h2 id="privacy-consent-title">Privacy notice for item reports</h2>
               <div id="privacy-consent-copy">
                 <p>Campus Finds will process your account details and the information and photos you provide to record and manage this lost-and-found report, review it, and help coordinate the return of an item.</p>
+                <p>A local matching algorithm may compare this report's details and photos with other lost and found reports to suggest possible matches to School Admin. It does not identify or confirm an owner; staff must verify each match.</p>
                 <p>Your report and photos may be accessed by authorized School Admin staff. Published item information may be shown to the campus community. Do not include passwords, full ID numbers, or other sensitive personal information.</p>
                 <p>Your information will be kept only as long as needed for these purposes and applicable CvSU records policies. You may ask about your personal data or exercise your data privacy rights through the CvSU Data Protection Officer using the university’s official channels.</p>
               </div>

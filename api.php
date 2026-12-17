@@ -621,18 +621,20 @@ if ($method === 'GET' && $action === 'image') {
     if ($method === 'GET' && $action === 'admin-smart-matches') {
         campus_require_api_role('admin');
         $items = campus_db()->query(
-            "SELECT id, item_type, title, category, description, location, incident_date
-             FROM items
-             WHERE status IN ('pending', 'published')
-             ORDER BY created_at DESC, id DESC
+            "SELECT i.id, i.item_type, i.title, i.category, i.description, i.location, i.incident_date,
+                    reporter.first_name AS reporter_first_name, reporter.last_name AS reporter_last_name
+             FROM items i
+             JOIN users reporter ON reporter.id = i.reporter_id
+             WHERE i.status IN ('pending', 'published')
+             ORDER BY i.created_at DESC, i.id DESC
              LIMIT 300"
         )->fetchAll();
         campus_json([
             'matches' => campus_ml_rank_item_matches($items),
             'model' => [
-                'name' => 'Local TF-IDF lost/found matcher',
+                'name' => 'Local lost/found text and image matcher',
                 'version' => '1.0',
-                'note' => 'Suggestions are not proof of ownership. School Admin must verify each match.',
+                'note' => 'Reporter names are candidates only. School Admin must verify each match before contacting anyone.',
             ],
         ]);
     }

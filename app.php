@@ -878,6 +878,7 @@ function campus_ml_pair_score(array $lost, array $found, array $vectors, array $
         'lost' => [
             'id' => $lostId,
             'title' => (string) $lost['title'],
+            'reporter_name' => trim((string) ($lost['reporter_first_name'] ?? '') . ' ' . (string) ($lost['reporter_last_name'] ?? '')),
             'category' => (string) $lost['category'],
             'location' => (string) $lost['location'],
             'incident_date' => (string) $lost['incident_date'],
@@ -1202,6 +1203,7 @@ function campus_ml_rank_item_matches(array $items, int $limit = 20): array
                 'lost' => [
                     'id' => (int) $pair['lost']['id'],
                     'title' => (string) $pair['lost']['title'],
+                    'reporter_name' => trim((string) ($pair['lost']['reporter_first_name'] ?? '') . ' ' . (string) ($pair['lost']['reporter_last_name'] ?? '')),
                     'category' => (string) $pair['lost']['category'],
                     'location' => (string) $pair['lost']['location'],
                     'incident_date' => (string) $pair['lost']['incident_date'],
