@@ -271,7 +271,7 @@ if ($isAdmin) {
         date.textContent = `${item.item_type === "found" ? "Found" : "Lost"} on ${formatIncidentDate(item.incident_date)}${incidentTime ? ` · ${incidentTime}` : ""}`;
         const tracking = document.createElement("p");
         tracking.className = "item-card-date";
-        tracking.textContent = `Tracking number: ${item.tracking_number || "Unavailable"}`;
+        tracking.textContent = `Item/ID number: ${item.tracking_number || "Unavailable"}`;
         const footer = document.createElement("div");
         footer.className = "item-card-footer";
         const reporter = document.createElement("span");

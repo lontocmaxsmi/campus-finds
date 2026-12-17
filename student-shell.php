@@ -160,6 +160,7 @@ function campus_student_topbar(array $user): void
         loadNotifications();
       })();
     </script>
+    <script src="chatbot.js" defer></script>
     <?php
 }
 ?>

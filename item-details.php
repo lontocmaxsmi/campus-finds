@@ -57,6 +57,8 @@ if ($isAdmin) {
             <form class="claim-form" id="claim-form" hidden>
               <h2>Is this yours?</h2>
               <p>Describe private details only the owner would know. Your proof is visible only to School Admin.</p>
+              <label for="claim-item-number">Item/ID number</label>
+              <input id="claim-item-number" name="itemNumber" type="text" readonly>
               <label for="claim-details">Proof of ownership</label>
               <textarea id="claim-details" name="details" maxlength="1500" rows="4" placeholder="For example, describe a distinctive mark or what is inside the item." required></textarea>
               <label for="claim-image">Photo evidence <span class="field-optional">(optional, JPEG/PNG/WebP, max 10 MB)</span></label>
@@ -111,7 +113,9 @@ if ($isAdmin) {
         type.classList.add(item.item_type);
         document.querySelector("#item-category").textContent = item.category;
         document.querySelector("#item-title").textContent = item.title;
-        document.querySelector("#item-tracking").textContent = `Tracking number: ${item.tracking_number || "Unavailable"}`;
+        document.querySelector("#item-tracking").textContent = `Item/ID number: ${item.tracking_number || "Unavailable"}`;
+        const claimItemNumber = document.querySelector("#claim-item-number");
+        if (claimItemNumber) claimItemNumber.value = item.tracking_number || "";
         const location = document.querySelector("#item-location");
         location.hidden = hideFoundDetails;
         const timeLabel = item.incident_time
@@ -260,6 +264,7 @@ if ($isAdmin) {
           headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
           body: JSON.stringify({
             itemId,
+            trackingNumber: document.querySelector("#claim-item-number").value,
             details: new FormData(claimForm).get("details"),
             imageData: claimImageInput.files[0] ? await readImage(claimImageInput.files[0]) : ""
           })
@@ -267,7 +272,7 @@ if ($isAdmin) {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Unable to submit your claim.");
         claimForm.hidden = true;
-        claimMessage.textContent = result.message;
+        claimMessage.textContent = `${result.message} Your claim tracking number is ${result.claimTrackingNumber || "unavailable"}.`;
         claimMessage.classList.remove("error");
       } catch (error) {
         console.error("Unable to submit ownership claim.", error);

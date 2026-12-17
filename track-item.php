@@ -6,7 +6,7 @@ $user = campus_require_page_roles(['student', 'staff', 'admin']);
 $isAdmin = in_array($user['role'], ['admin', 'super_admin'], true);
 $csrfToken = campus_csrf_token();
 $initialTracking = strtoupper(trim((string) ($_GET['tracking'] ?? '')));
-if (!preg_match('/^CF-\d{4}-\d{6,}$/', $initialTracking)) {
+if (!preg_match('/^(CF|CL)-\d{4}-\d{6,}$/', $initialTracking)) {
     $initialTracking = '';
 }
 if ($isAdmin) {
@@ -34,7 +34,7 @@ if ($isAdmin) {
           <div>
             <p class="dashboard-eyebrow">Ticket tracking</p>
             <h1>Find your ticket</h1>
-            <p class="dashboard-subtitle">Enter your tracking number to see the current status and update history.</p>
+            <p class="dashboard-subtitle">Enter your report or claim tracking number to see the current status and update history.</p>
           </div>
           <div class="dashboard-heading-actions">
             <a class="action-link" href="<?= $isAdmin ? 'admin-dashboard.php' : 'my-reports.php' ?>">← Back to activity</a>
@@ -47,8 +47,8 @@ if ($isAdmin) {
               <span class="tracking-number-card-icon" aria-hidden="true">#</span>
               <div>
                 <p class="dashboard-eyebrow">Private ticket lookup</p>
-                <h2>Tracking number</h2>
-                <p>Use the code shown after you submit a lost or found item report.</p>
+                <h2>Item/ID number</h2>
+                <p>Use the CF item number or CL claim ticket shown after submission.</p>
               </div>
             </div>
             <div class="tracking-private-badge"><span aria-hidden="true">●</span> Private to your account</div>
@@ -66,8 +66,8 @@ if ($isAdmin) {
             <p class="dashboard-eyebrow">How it works</p>
             <h2 id="tracking-help-heading">One code, one live update.</h2>
             <ol>
-              <li><strong>Submit a report</strong><span>Your ticket number is generated automatically.</span></li>
-              <li><strong>Enter the code</strong><span>Use the exact tracking number from your report.</span></li>
+              <li><strong>Submit a report or claim</strong><span>A tracking number is generated automatically.</span></li>
+              <li><strong>Enter the code</strong><span>Use the complete CF or CL tracking number.</span></li>
               <li><strong>Check progress</strong><span>View the latest status and the complete history.</span></li>
             </ol>
           </aside>
@@ -101,14 +101,14 @@ if ($isAdmin) {
 
         <footer class="dashboard-footer">
           <span>Campus Finds · A service for the CvSU Cavite City Campus community</span>
-          <span>Keep your tracking number for follow-up.</span>
+          <span>Keep your Item/ID number for follow-up.</span>
         </footer>
       </div>
     </main>
   </div>
   <script>
     const initialTracking = <?= json_encode($initialTracking, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
-    const trackingPattern = /^CF-\d{4}-\d{6,}$/;
+    const trackingPattern = /^(CF|CL)-\d{4}-\d{6,}$/;
     const form = document.querySelector("#tracking-form");
     const input = document.querySelector("#tracking-number-input");
     const message = document.querySelector("#tracking-message");
@@ -185,7 +185,7 @@ if ($isAdmin) {
       message.className = "tracking-message";
       resultPanel.hidden = true;
       if (!trackingPattern.test(normalized)) {
-        message.textContent = "Enter the complete tracking number in the format CF-2026-000001.";
+        message.textContent = "Enter the complete tracking number in the format CF-2026-000001 or CL-2026-000001.";
         message.classList.add("error");
         input.focus();
         return;
@@ -205,6 +205,9 @@ if ($isAdmin) {
         if (!response.ok) throw new Error(result.error || "Could not load this ticket.");
         renderTicket(result);
         message.textContent = "Ticket status is up to date.";
+        window.requestAnimationFrame(() => {
+          resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
       } catch (error) {
         message.textContent = error.message || "Could not load this ticket.";
         message.classList.add("error");

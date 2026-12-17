@@ -33,7 +33,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
           <div>
             <p class="dashboard-eyebrow">Personal activity center</p>
             <h2 id="portal-command-heading">Keep every report easy to follow.</h2>
-            <p>Review your item reports, ownership claims, tracking numbers, and the latest status updates in one place.</p>
+            <p>Review your item reports, ownership claims, Item/ID numbers, and the latest status updates in one place.</p>
           </div>
           <div class="portal-command-status">
             <span><i aria-hidden="true"></i> Account updates active</span>
@@ -48,6 +48,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
               <span class="admin-count-pill" id="report-count">0 reports</span>
             </div>
             <div class="activity-list" id="my-report-list"></div>
+            <nav class="admin-pagination" id="my-report-pagination" aria-label="My report pages" hidden></nav>
             <div class="admin-empty-state" id="reports-empty" hidden>
               <span aria-hidden="true">▤</span><strong>No reports yet</strong>
               <p>Reports you submit will appear here automatically.</p><a href="report-item.php">Report an item</a>
@@ -67,6 +68,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
               <button type="button" data-claim-filter="rejected" aria-pressed="false">Declined <span data-filter-count>0</span></button>
             </div>
             <div class="activity-list" id="my-claim-list"></div>
+            <nav class="admin-pagination" id="my-claim-pagination" aria-label="My ownership claim pages" hidden></nav>
             <div class="admin-empty-state" id="claims-empty" hidden>
               <span aria-hidden="true">♧</span><strong>No claims yet</strong>
               <p>Browse found items and send a private claim if you recognize one.</p><a href="browse-items.php?type=found">Browse found items</a>
@@ -83,15 +85,22 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
   <script>
     const message = document.querySelector("#activity-message");
     const reportList = document.querySelector("#my-report-list");
+    const reportPagination = document.querySelector("#my-report-pagination");
     const claimList = document.querySelector("#my-claim-list");
+    const claimPagination = document.querySelector("#my-claim-pagination");
     const filterButtons = Array.from(document.querySelectorAll("[data-claim-filter]"));
+    const reportPageSize = 5;
+    const claimPageSize = 2;
+    let reports = [];
+    let reportPage = null;
     let claims = [];
+    let claimPage = null;
     let activeFilter = "all";
     let loadingClaims = false;
 
     const submittedTracking = new URLSearchParams(window.location.search).get("tracking");
     if (submittedTracking) {
-      message.textContent = `Report submitted successfully. Your tracking number is ${submittedTracking}.`;
+      message.textContent = `Report submitted successfully. Your Item/ID number is ${submittedTracking}.`;
     }
 
     const claimStatusLabels = {
@@ -144,7 +153,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
       const itemTime = report.incident_time ? ` · ${String(report.incident_time).slice(0, 5)}` : "";
       subtitle.textContent = `${report.item_type === "found" ? "Found" : "Lost"} · ${report.location} · ${itemDate}${itemTime}`;
       const tracking = document.createElement("p");
-      tracking.textContent = `Tracking number: ${report.tracking_number || "Pending"}`;
+      tracking.textContent = `Item/ID number: ${report.tracking_number || "Pending"}`;
       const submitted = document.createElement("p");
       submitted.textContent = `Submitted ${formatClaimTimestamp(report.created_at)}`;
       const footer = document.createElement("div");
@@ -168,6 +177,48 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
       content.append(title, subtitle, submitted, tracking, footer);
       card.append(content);
       reportList.append(card);
+    }
+
+    function renderReports() {
+      const pageCount = Math.ceil(reports.length / reportPageSize);
+      reportPage = Math.min(Math.max(reportPage || pageCount, 1), Math.max(pageCount, 1));
+      const start = (pageCount - reportPage) * reportPageSize;
+      reportList.replaceChildren();
+      for (const report of reports.slice(start, start + reportPageSize)) {
+        addReportCard(report);
+      }
+
+      renderPagination(reportPagination, pageCount, reportPage, (page) => {
+        reportPage = page;
+        renderReports();
+      }, "My report pages", true);
+    }
+
+    function renderPagination(container, pageCount, currentPage, onPageChange, label, descending = false) {
+      container.replaceChildren();
+      container.hidden = pageCount <= 1;
+      if (pageCount <= 1) return;
+
+      const addPageButton = (buttonLabel, targetPage, ariaLabel) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = targetPage === currentPage ? "admin-page-button active" : "admin-page-button";
+        button.textContent = buttonLabel;
+        button.disabled = targetPage === currentPage;
+        button.setAttribute("aria-label", ariaLabel);
+        if (targetPage === currentPage) button.setAttribute("aria-current", "page");
+        button.addEventListener("click", () => onPageChange(targetPage));
+        container.append(button);
+      };
+
+      addPageButton("‹", Math.max(currentPage - 1, 1), "Previous, older page");
+      const pageNumbers = Array.from({ length: pageCount }, (_, index) => index + 1);
+      if (descending) pageNumbers.reverse();
+      for (const pageNumber of pageNumbers) {
+        addPageButton(String(pageNumber), pageNumber, `Page ${pageNumber}`);
+      }
+      addPageButton("›", Math.min(currentPage + 1, pageCount), "Next, newer page");
+      container.setAttribute("aria-label", label);
     }
 
     function addClaimCard(claim) {
@@ -198,11 +249,13 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
       }
       const statusDetail = document.createElement("p");
       statusDetail.textContent = claimStatusMessages[claim.claim_status] || "Your claim status is up to date.";
+      const claimTracking = document.createElement("p");
+      claimTracking.textContent = `Claim tracking number: ${claim.claim_tracking_number || "Pending"}`;
       const badge = document.createElement("span");
       badge.className = `status-pill ${claim.claim_status}`;
       badge.textContent = claimStatusLabels[claim.claim_status] || claim.claim_status.replaceAll("_", " ");
       badge.setAttribute("aria-label", `Claim status: ${badge.textContent}`);
-      content.append(title, subtitle, statusDetail);
+      content.append(title, subtitle, statusDetail, claimTracking);
       const footer = document.createElement("div");
       footer.className = "activity-card-footer";
       const reportType = document.createElement("span");
@@ -273,6 +326,34 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
       claimList.append(card);
     }
 
+    function renderClaims() {
+      const visibleClaims = activeFilter === "all" ? claims : claims.filter((claim) => claim.claim_status === activeFilter);
+      const pageCount = Math.ceil(visibleClaims.length / claimPageSize);
+      claimPage = Math.min(Math.max(claimPage || pageCount, 1), Math.max(pageCount, 1));
+      const start = (pageCount - claimPage) * claimPageSize;
+      claimList.replaceChildren();
+      for (const claim of visibleClaims.slice(start, start + claimPageSize)) {
+        addClaimCard(claim);
+      }
+      renderPagination(claimPagination, pageCount, claimPage, (page) => {
+        claimPage = page;
+        renderClaims();
+      }, "My ownership claim pages", true);
+
+      const emptyState = document.querySelector("#claims-empty");
+      emptyState.hidden = visibleClaims.length > 0;
+      const filterLabels = { processing: "verified", pending: "waiting", approved: "approved", ready_for_pickup: "ready for pickup", rejected: "declined" };
+      emptyState.querySelector("strong").textContent = activeFilter === "all"
+        ? "No claims yet"
+        : `No ${filterLabels[activeFilter] || "matching"} claims yet`;
+      emptyState.querySelector("p").textContent = activeFilter === "all"
+        ? "Browse found items and send a private claim if you recognize one."
+        : activeFilter === "processing"
+          ? "Verified claims awaiting a decision from School Admin will appear here automatically."
+          : `Your ${filterLabels[activeFilter] || "matching"} claims will appear here.`;
+      emptyState.querySelector("a").hidden = claims.length !== 0 || activeFilter !== "all";
+    }
+
     function updateClaimFilterCounts() {
       for (const button of filterButtons) {
         const filter = button.dataset.claimFilter;
@@ -286,6 +367,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
     for (const button of filterButtons) {
       button.addEventListener("click", () => {
         activeFilter = button.dataset.claimFilter;
+        claimPage = null;
         loadActivity();
       });
     }
@@ -297,32 +379,25 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
         const response = await fetch("api.php?action=my-items", { credentials: "same-origin" });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Unable to load your claims.");
-        const reports = Array.isArray(result.reports) ? result.reports : [];
-        reportList.replaceChildren();
-        for (const report of reports) {
-          addReportCard(report);
+        const previousReportPageCount = Math.ceil(reports.length / reportPageSize);
+        const wasOnNewestReportPage = reportPage === null || previousReportPageCount === 0 || reportPage === previousReportPageCount;
+        reports = Array.isArray(result.reports) ? result.reports : [];
+        if (wasOnNewestReportPage) {
+          reportPage = Math.ceil(reports.length / reportPageSize);
         }
+        renderReports();
         document.querySelector("#report-count").textContent = `${reports.length} report${reports.length === 1 ? "" : "s"}`;
         document.querySelector("#reports-empty").hidden = reports.length > 0;
+        const previousVisibleClaims = activeFilter === "all" ? claims : claims.filter((claim) => claim.claim_status === activeFilter);
+        const previousClaimPageCount = Math.ceil(previousVisibleClaims.length / claimPageSize);
+        const wasOnNewestClaimPage = claimPage === null || previousClaimPageCount === 0 || claimPage === previousClaimPageCount;
         claims = result.claims;
-        const visibleClaims = activeFilter === "all" ? claims : claims.filter((claim) => claim.claim_status === activeFilter);
-        claimList.replaceChildren();
-        for (const claim of visibleClaims) {
-          addClaimCard(claim);
+        if (wasOnNewestClaimPage) {
+          const visibleClaims = activeFilter === "all" ? claims : claims.filter((claim) => claim.claim_status === activeFilter);
+          claimPage = Math.ceil(visibleClaims.length / claimPageSize);
         }
+        renderClaims();
         document.querySelector("#claim-count").textContent = `${claims.length} claim${claims.length === 1 ? "" : "s"}`;
-        document.querySelector("#claims-empty").hidden = visibleClaims.length > 0;
-        const emptyState = document.querySelector("#claims-empty");
-        const filterLabels = { processing: "verified", pending: "waiting", approved: "approved", ready_for_pickup: "ready for pickup", rejected: "declined" };
-        emptyState.querySelector("strong").textContent = activeFilter === "all"
-          ? "No claims yet"
-          : `No ${filterLabels[activeFilter] || "matching"} claims yet`;
-        emptyState.querySelector("p").textContent = activeFilter === "all"
-          ? "Browse found items and send a private claim if you recognize one."
-          : activeFilter === "processing"
-            ? "Verified claims awaiting a decision from School Admin will appear here automatically."
-            : `Your ${filterLabels[activeFilter] || "matching"} claims will appear here.`;
-        emptyState.querySelector("a").hidden = claims.length !== 0 || activeFilter !== "all";
         updateClaimFilterCounts();
         message.textContent = "";
       } catch (error) {

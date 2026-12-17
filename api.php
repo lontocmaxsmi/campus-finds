@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'app.php';
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'email.php';
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'chatbot-service.php';
 
 function campus_decode_item_image(mixed $imageDataUrl, int $maxBytes = 10 * 1024 * 1024): array
 {
@@ -172,7 +173,7 @@ try {
             && $item['my_claim_status'] === null;
         if ($item['item_type'] === 'found' && !in_array($viewer['role'], ['admin', 'super_admin'], true)) {
             $item = array_intersect_key($item, array_flip([
-                'id', 'item_type', 'title', 'category', 'status', 'is_mine',
+                'id', 'tracking_number', 'item_type', 'title', 'category', 'status', 'is_mine',
                 'has_image', 'image_ids', 'pending_claims', 'my_claim_status', 'can_claim',
             ]));
         }
@@ -182,11 +183,69 @@ try {
     if ($method === 'GET' && $action === 'item-tracking') {
         $viewer = campus_require_api_roles(['student', 'staff', 'admin']);
         $trackingNumber = strtoupper(trim((string) ($_GET['trackingNumber'] ?? '')));
-        if (!preg_match('/^CF-\d{4}-\d{6,}$/', $trackingNumber)) {
-            campus_json(['error' => 'Enter a valid tracking number like CF-2026-000001.'], 422);
+        if (!preg_match('/^(CF|CL)-\d{4}-\d{6,}$/', $trackingNumber)) {
+            campus_json(['error' => 'Enter a valid tracking number like CF-2026-000001 or CL-2026-000001.'], 422);
         }
 
         $viewerIsAdmin = in_array($viewer['role'], ['admin', 'super_admin'], true) ? 1 : 0;
+        if (str_starts_with($trackingNumber, 'CL-')) {
+            $statement = campus_db()->prepare(
+                'SELECT c.id, c.tracking_number, c.status, c.created_at, c.updated_at,
+                        i.id AS item_id, i.item_type, i.title, i.category, i.location,
+                        i.incident_date, i.incident_time
+                 FROM claims c JOIN items i ON i.id = c.item_id
+                 WHERE c.tracking_number = :tracking_number
+                   AND (c.claimant_id = :owner_id OR :viewer_is_admin = 1)'
+            );
+            $statement->execute([
+                'tracking_number' => $trackingNumber,
+                'owner_id' => $viewer['id'],
+                'viewer_is_admin' => $viewerIsAdmin,
+            ]);
+            $claim = $statement->fetch();
+            if (!$claim) {
+                campus_json(['error' => 'This claim tracking number is not available to your account.'], 404);
+            }
+            $statusLabels = [
+                'pending' => 'Waiting for review',
+                'processing' => 'Verified',
+                'approved' => 'Approved',
+                'ready_for_pickup' => 'Ready for pickup',
+                'rejected' => 'Declined',
+            ];
+            $statusDescriptions = [
+                'pending' => 'Your ownership claim is waiting for School Admin review.',
+                'processing' => 'School Admin verified your ownership proof.',
+                'approved' => 'Your ownership claim was approved.',
+                'ready_for_pickup' => 'The item is ready for pickup.',
+                'rejected' => 'Your ownership claim was declined.',
+            ];
+            $item = [
+                'tracking_number' => $claim['tracking_number'],
+                'item_type' => $claim['item_type'],
+                'title' => $claim['title'],
+                'category' => $claim['category'],
+                'location' => $claim['location'],
+                'incident_date' => $claim['incident_date'],
+                'incident_time' => $claim['incident_time'],
+                'created_at' => $claim['created_at'],
+                'status' => $claim['status'],
+                'status_label' => $statusLabels[$claim['status']] ?? ucfirst((string) $claim['status']),
+                'status_description' => $statusDescriptions[$claim['status']] ?? 'The latest claim status is shown here.',
+                'ticket_type' => 'Claim ticket',
+            ];
+            $historyStatement = campus_db()->prepare(
+                'SELECT h.status AS event_type, h.details, h.created_at AS event_at,
+                        actor.first_name AS actor_first_name, actor.last_name AS actor_last_name
+                 FROM claim_history h
+                 LEFT JOIN users actor ON actor.id = h.actor_id
+                 WHERE h.claim_id = :claim_id
+                 ORDER BY h.created_at ASC, h.id ASC'
+            );
+            $historyStatement->execute(['claim_id' => $claim['id']]);
+            campus_json(['item' => $item, 'history' => $historyStatement->fetchAll()]);
+        }
+
         $statement = campus_db()->prepare(
             'SELECT i.id, i.tracking_number, i.item_type, i.title, i.category, i.description, i.location,
                     i.incident_date, i.incident_time, i.status, i.created_at, i.updated_at,
@@ -258,7 +317,7 @@ try {
         );
         $reports->execute(['user_id' => $user['id']]);
         $claims = $database->prepare(
-            'SELECT c.id AS claim_id, c.details, c.status AS claim_status, c.created_at AS claimed_at,
+            'SELECT c.id AS claim_id, c.tracking_number AS claim_tracking_number, c.details, c.status AS claim_status, c.created_at AS claimed_at,
                     i.id AS item_id, i.title, i.item_type, i.location, i.status AS item_status,
                     EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id) AS has_image,
                     EXISTS (SELECT 1 FROM claim_images ci WHERE ci.claim_id = c.id) AS has_evidence_image
@@ -662,6 +721,21 @@ if ($method === 'GET' && $action === 'image') {
     $input = json_decode(file_get_contents('php://input') ?: '', true);
     if (!is_array($input)) {
         campus_json(['error' => 'Invalid request data.'], 400);
+    }
+
+    if ($action === 'chatbot') {
+        $message = trim(campus_input_text($input, 'message'));
+        $messageLength = function_exists('mb_strlen') ? mb_strlen($message, 'UTF-8') : strlen($message);
+        if ($messageLength > 1000) {
+            campus_json(['error' => 'Keep your message under 1,000 characters.'], 422);
+        }
+        $now = microtime(true);
+        $lastRequest = (float) ($_SESSION['chatbot_last_request'] ?? 0);
+        if ($lastRequest > 0 && ($now - $lastRequest) < 0.8) {
+            campus_json(['error' => 'Please wait a moment before sending another message.'], 429);
+        }
+        $_SESSION['chatbot_last_request'] = $now;
+        campus_json(campus_chatbot_reply($message, campus_current_user()));
     }
 
     if ($action === 'forgot-password') {
@@ -1339,6 +1413,7 @@ if ($action === 'delete-item-image') {
     if ($action === 'claim-item') {
         $user = campus_require_api_role('student');
         $itemId = filter_var($input['itemId'] ?? null, FILTER_VALIDATE_INT);
+        $submittedTrackingNumber = strtoupper(trim((string) ($input['trackingNumber'] ?? '')));
         $details = trim(campus_input_text($input, 'details'));
         if (!$itemId || $details === '' || strlen($details) > 1500) {
             campus_json(['error' => 'Choose an item and enter proof of ownership (up to 1,500 characters).'], 422);
@@ -1351,13 +1426,18 @@ if ($action === 'delete-item-image') {
         }
         $database = campus_db();
         $itemStatement = $database->prepare(
-            "SELECT reporter_id FROM items WHERE id = :id AND item_type = 'found' AND status = 'published'"
+            "SELECT reporter_id, tracking_number FROM items WHERE id = :id AND item_type = 'found' AND status = 'published'"
         );
         $itemStatement->execute(['id' => $itemId]);
         $item = $itemStatement->fetch();
         if (!$item) {
             campus_json(['error' => 'This found item is no longer available for a claim.'], 404);
         }
+        $itemTrackingNumber = strtoupper(trim((string) ($item['tracking_number'] ?? '')));
+        if ($submittedTrackingNumber === '' || $submittedTrackingNumber !== $itemTrackingNumber) {
+            campus_json(['error' => 'The Item/ID number does not match this found item.'], 422);
+        }
+        $details = 'Item/ID number: ' . $itemTrackingNumber . "\n\n" . $details;
         if ((int) $item['reporter_id'] === (int) $user['id']) {
             campus_json(['error' => 'You cannot submit a claim on your own item report.'], 403);
         }
@@ -1370,6 +1450,14 @@ if ($action === 'delete-item-image') {
             $claimId = campus_db_driver() === 'pgsql'
                 ? (int) $statement->fetchColumn()
                 : (int) $database->lastInsertId();
+            $claimTrackingNumber = 'CL-' . date('Y') . '-' . str_pad((string) $claimId, 6, '0', STR_PAD_LEFT);
+            $trackingStatement = $database->prepare(
+                'UPDATE claims SET tracking_number = :tracking_number WHERE id = :claim_id'
+            );
+            $trackingStatement->execute([
+                'tracking_number' => $claimTrackingNumber,
+                'claim_id' => $claimId,
+            ]);
             if ($evidenceImage !== null) {
                 $imageStatement = $database->prepare(
                     'INSERT INTO claim_images (claim_id, mime_type, image_data) VALUES (:claim_id, :mime_type, :image_data)'
@@ -1392,7 +1480,10 @@ if ($action === 'delete-item-image') {
             }
             throw $error;
         }
-        campus_json(['message' => 'Your ownership claim was sent privately to School Admin for review.'], 201);
+        campus_json([
+            'message' => 'Your ownership claim was sent privately to School Admin for review.',
+            'claimTrackingNumber' => $claimTrackingNumber,
+        ], 201);
     }
 
     if ($action === 'profile') {

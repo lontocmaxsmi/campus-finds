@@ -102,6 +102,7 @@ function campus_admin_topbar(array $user, string $csrfToken, bool $showNotificat
         }
       }, true);
     </script>
+    <script src="chatbot.js" defer></script>
     <?php
 }
 ?>

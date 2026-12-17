@@ -1,6 +1,35 @@
 <?php
 declare(strict_types=1);
 
+function campus_load_local_env(): void
+{
+    $envPath = __DIR__ . DIRECTORY_SEPARATOR . '.env';
+    if (!is_readable($envPath)) {
+        return;
+    }
+
+    $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if ($lines === false) {
+        return;
+    }
+
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
+            continue;
+        }
+
+        [$key, $value] = array_pad(explode('=', $line, 2), 2, '');
+        $key = trim($key);
+        $value = trim($value);
+        if ($key !== '' && getenv($key) === false) {
+            putenv($key . '=' . $value);
+        }
+    }
+}
+
+campus_load_local_env();
+
 function campus_db_driver(): string
 {
     $driver = strtolower(trim((string) (getenv('CAMPUS_FINDS_DB_DRIVER') ?: 'mysql')));
@@ -142,6 +171,7 @@ function campus_db(): PDO
             item_id INT UNSIGNED NOT NULL,
             claimant_id INT UNSIGNED NOT NULL,
             details TEXT NOT NULL,
+            tracking_number VARCHAR(30) NULL,
             status VARCHAR(20) NOT NULL DEFAULT 'pending',
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -152,6 +182,20 @@ function campus_db(): PDO
             CONSTRAINT claims_status_check CHECK (status IN ('pending', 'processing', 'approved', 'ready_for_pickup', 'rejected'))
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
     );
+    $claimTrackingColumn = $database->query("SHOW COLUMNS FROM claims LIKE 'tracking_number'")->fetch();
+    if (!$claimTrackingColumn) {
+        $database->exec('ALTER TABLE claims ADD COLUMN tracking_number VARCHAR(30) NULL');
+    }
+    $database->exec(
+        "UPDATE claims
+         SET tracking_number = CONCAT('CL-', YEAR(created_at), '-', LPAD(id, 6, '0'))
+         WHERE tracking_number IS NULL OR tracking_number = ''"
+    );
+    $claimTrackingIndex = $database->query("SHOW INDEX FROM claims WHERE Key_name = 'claims_tracking_number_unique'")->fetch();
+    if (!$claimTrackingIndex) {
+        $database->exec('ALTER TABLE claims MODIFY tracking_number VARCHAR(30) NOT NULL');
+        $database->exec('ALTER TABLE claims ADD UNIQUE INDEX claims_tracking_number_unique (tracking_number)');
+    }
     $database->exec(
         "CREATE TABLE IF NOT EXISTS claim_images (
             claim_id INT UNSIGNED NOT NULL PRIMARY KEY,
@@ -397,6 +441,7 @@ function campus_postgres_db(): PDO
             item_id INTEGER NOT NULL,
             claimant_id INTEGER NOT NULL,
             details TEXT NOT NULL,
+            tracking_number VARCHAR(30) NULL,
             status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'processing', 'approved', 'ready_for_pickup', 'rejected')),
             created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -554,6 +599,20 @@ function campus_postgres_db(): PDO
     if ($trackingNotNull === 'YES') {
         $database->exec('ALTER TABLE items ALTER COLUMN tracking_number SET NOT NULL');
         $database->exec('ALTER TABLE items ADD CONSTRAINT items_tracking_number_unique UNIQUE (tracking_number)');
+    }
+    $database->exec('ALTER TABLE claims ADD COLUMN IF NOT EXISTS tracking_number VARCHAR(30)');
+    $database->exec(
+        "UPDATE claims
+         SET tracking_number = 'CL-' || TO_CHAR(created_at, 'YYYY') || '-' || LPAD(id::TEXT, 6, '0')
+         WHERE tracking_number IS NULL OR tracking_number = ''"
+    );
+    $claimTrackingNotNull = $database->query(
+        "SELECT is_nullable FROM information_schema.columns
+         WHERE table_name = 'claims' AND column_name = 'tracking_number'"
+    )->fetchColumn();
+    if ($claimTrackingNotNull === 'YES') {
+        $database->exec('ALTER TABLE claims ALTER COLUMN tracking_number SET NOT NULL');
+        $database->exec('ALTER TABLE claims ADD CONSTRAINT claims_tracking_number_unique UNIQUE (tracking_number)');
     }
     $database->exec("ALTER TABLE pending_registrations ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'student'");
 

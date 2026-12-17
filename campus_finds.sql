@@ -32,6 +32,7 @@ CREATE TABLE `claims` (
   `item_id` int(10) UNSIGNED NOT NULL,
   `claimant_id` int(10) UNSIGNED NOT NULL,
   `details` text NOT NULL,
+  `tracking_number` varchar(30) NOT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'pending',
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime NOT NULL DEFAULT current_timestamp()
@@ -213,6 +214,7 @@ INSERT INTO `users` (`id`, `first_name`, `last_name`, `student_number`, `program
 ALTER TABLE `claims`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `claims_item_claimant` (`item_id`,`claimant_id`),
+  ADD UNIQUE KEY `claims_tracking_number_unique` (`tracking_number`),
   ADD KEY `claims_status_created` (`status`,`created_at`),
   ADD KEY `claims_claimant_fk` (`claimant_id`);
 
