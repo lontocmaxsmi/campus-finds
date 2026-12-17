@@ -23,7 +23,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
       <div class="dashboard-content">
         <div class="dashboard-heading">
           <div>
-            <p class="dashboard-eyebrow">Student portal</p>
+            <p class="dashboard-eyebrow">Campus account</p>
             <h1>My history</h1>
             <p class="dashboard-subtitle">Review your sign-ins and the lost or found items you have reported.</p>
           </div>

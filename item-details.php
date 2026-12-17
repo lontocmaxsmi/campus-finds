@@ -182,12 +182,8 @@ if ($isAdmin) {
         }
         claimForm.hidden = !item.can_claim || <?= $isAdmin ? 'true' : 'false' ?>;
         if (item.my_claim_status) {
-          if (item.my_claim_status === "ready_for_pickup") {
-            claimMessage.textContent = "Your item is ready for pickup at the OSAS Department. Please present your student ID for verification.";
-          } else {
-            const claimStatus = claimStatusLabels[item.my_claim_status] || item.my_claim_status.replaceAll("_", " ");
-            claimMessage.textContent = `Your ownership claim is ${claimStatus}.`;
-          }
+          const claimStatus = claimStatusLabels[item.my_claim_status] || item.my_claim_status.replaceAll("_", " ");
+          claimMessage.textContent = `Your ownership claim is ${claimStatus}.`;
         }
         if (item.status === "pending") {
           statusMessage.textContent = "This report is awaiting School Admin review and is visible only to you.";

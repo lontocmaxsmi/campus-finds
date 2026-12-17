@@ -98,9 +98,6 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
                   <div class="activity-card-content">
                     <a href="item-details.php?id=<?= (int) $claim['item_id'] ?>"><?= htmlspecialchars($claim['title'], ENT_QUOTES, 'UTF-8') ?></a>
                     <p><?= htmlspecialchars(ucfirst($claim['item_type']), ENT_QUOTES, 'UTF-8') ?> item · <?= htmlspecialchars($claim['location'], ENT_QUOTES, 'UTF-8') ?> · Claimed <?= htmlspecialchars($claim['created_at'], ENT_QUOTES, 'UTF-8') ?></p>
-                    <?php if ($claim['status'] === 'ready_for_pickup'): ?>
-                      <p>Your item is ready for pickup at the OSAS Department. Please present your student ID for verification.</p>
-                    <?php endif; ?>
                     <div class="activity-card-footer">
                       <span class="status-pill <?= htmlspecialchars($claim['status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($claimStatusLabels[$claim['status']] ?? 'Status unavailable', ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
@@ -123,7 +120,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
           <span>Waiting: School Admin review is pending</span>
           <span>Verified: ownership proof has been reviewed</span>
           <span>Approved: coordinate with School Admin</span>
-          <span>Ready for pickup: collect it at the OSAS Department and present your student ID for verification</span>
+          <span>Ready for pickup: arrange collection with School Admin</span>
           <span>Declined: claim was not approved</span>
         </section>
 

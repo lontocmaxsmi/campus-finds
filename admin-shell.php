@@ -12,9 +12,11 @@ function campus_admin_navigation(string $active): void
         'admin-activity' => ['admin-activity.php', '◷', 'Admin activity'],
         'monthly-report' => ['admin-monthly-report.php', '▤', 'Monthly & Weekly Reports'],
         'report' => ['report-item.php', '＋', 'Report an item'],
+        'tracking' => ['track-item.php', '⌁', 'Track ticket'],
     ];
     $currentUser = campus_current_user();
-    if (($currentUser['role'] ?? '') !== 'super_admin') {
+    $isSuperAdmin = ($currentUser['role'] ?? '') === 'super_admin';
+    if (!$isSuperAdmin) {
         unset($links['accounts'], $links['admin-activity']);
     }
     ?>
@@ -28,9 +30,16 @@ function campus_admin_navigation(string $active): void
       </a>
       <div class="dashboard-nav-group">
         <a class="dashboard-product" href="admin-dashboard.php">
-          <strong class="dashboard-system-name">ONLINE LOST AND FOUND MANAGEMENT FOR THE STUDENTS OF CAVITE STATE UNIVERSITY-CAVITE CITY CAMPUS</strong>
-          <span>School Administration</span>
+          <strong class="dashboard-system-name">Campus Finds</strong>
+          <span><?= $isSuperAdmin ? 'Super Admin Control Center' : 'School Administration' ?></span>
         </a>
+        <div class="admin-workspace-card">
+          <span class="admin-workspace-icon" aria-hidden="true">✦</span>
+          <span>
+            <strong><?= $isSuperAdmin ? 'Privileged workspace' : 'Admin workspace' ?></strong>
+            <small><?= $isSuperAdmin ? 'Access, activity, and governance' : 'Reports, claims, and review' ?></small>
+          </span>
+        </div>
         <p class="dashboard-nav-label">Campus administration</p>
         <nav class="dashboard-nav" aria-label="Admin navigation">
           <?php foreach ($links as $key => [$url, $icon, $label]): ?>

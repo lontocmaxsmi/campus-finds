@@ -134,27 +134,35 @@ For local demonstrations only, run `& 'C:\xampp\php\php.exe' '.\seed-demo-accoun
 4. School Admin verifies ownership proof, then approves or declines the claim. Approval resolves the item and rejects any other open claims for it.
 5. School Admin marks approved claims as **Ready for Pickup**. Students can track claim progress and updates on **My reports & claims**.
 
-The app creates its MySQL tables automatically and upgrades the item-photo table to support multiple angle-labeled photos. Report forms accept up to four JPEG, PNG, or WebP photos (one each for front, back, left, and right), up to 5 MB per photo and 20 MB total. Claim evidence is limited to 10 MB. Because upload requests use base64 JSON, configure PHP with `post_max_size` of at least `32M` and `memory_limit` of at least `128M`. The local run command and VS Code PHP tasks set these values automatically; restart the server after changing them. Pending report photos are only accessible to their reporter and School Admin; published photos are viewable by logged-in students. Ownership evidence is private to the claimant and School Admin.
+The app creates its MySQL tables automatically. Photos are stored as validated image BLOBs. Report and claim photos are limited to 10 MB each; because upload requests use base64 JSON, configure PHP with `post_max_size` of at least `32M` and `memory_limit` of at least `128M` (the AI image search can send up to 20 MB combined). The local run command and VS Code PHP tasks set these values automatically; restart the server after changing them. Pending report photos are only accessible to their reporter and School Admin; published photos are viewable by logged-in students. Ownership evidence is private to the claimant and School Admin.
 
 The **Browse lost and found** page also supports AI-assisted image search with up to 10 JPEG, PNG, or WebP photos (20 MB combined). Because these photos are sent as base64 JSON, configure PHP with `post_max_size` of at least `32M` and `memory_limit` of at least `128M` in `php.ini` so the full 20 MB combined search limit can be accepted. Restart the PHP server after changing `php.ini`.
 
-### AI photo search
+### Optional AI photo search
 
-External AI photo search is not enabled. The report form does provide local image-based category suggestions; no report image is sent to an external AI API.
+The Browse lost and found page can use Google Gemini to identify an item from selected photos, then search reviewed reports using the suggested item name. The user can edit the search term and verify the results. Photos are sent to Google's Gemini API only after the user clicks **Search with AI**.
 
-### Local image category recognition
+Create a Gemini API key in Google AI Studio and configure it on the PHP server as `CAMPUS_FINDS_GEMINI_API_KEY`. For a local PowerShell session, enter it at the masked prompt before starting PHP:
 
-When a student or School Admin selects report photos, they can ask the form to suggest a category. Each image is decoded as RGB, resized to 224x224, and normalized before the local MobileNetV3 model converts it into an embedding. The normalized embeddings from the selected angles are averaged into one item representation. A weighted k-nearest-neighbor algorithm compares it with up to 60 recent published reports that have photos and categories. At least three such reports are required. The user must review and apply the suggestion; it does not automatically change or submit the category.
+```powershell
+$secureKey = Read-Host 'Gemini API key' -AsSecureString
+$keyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
+try {
+  $env:CAMPUS_FINDS_GEMINI_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($keyPointer)
+  & 'C:\xampp\php\php.exe' -S 127.0.0.1:8000
+} finally {
+  Remove-Item Env:CAMPUS_FINDS_GEMINI_API_KEY -ErrorAction SilentlyContinue
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($keyPointer)
+}
+```
 
-This is example-based recognition: it learns from categories people selected for existing campus reports. Its vote share and image similarity are estimates, not calibrated confidence scores. Accuracy depends on having representative, correctly categorized report photos, and administrators should verify results.
+Keep the key in the hosting provider's private environment settings on a deployed site. Never place it in browser code or commit it to source control. If no key is configured, report submission and photo uploads continue to work; only AI suggestions are unavailable.
 
 ### Local machine-learning match suggestions
 
-The School Admin dashboard includes **Smart match suggestions**. It uses a local Random Forest model and MobileNet image embeddings to compare report text, category, location, date, image, and known attributes. TF-IDF text matching is used as a fallback if local model inference is unavailable. No external AI API or API key is used.
+The School Admin dashboard now includes **Smart match suggestions**. It compares active lost and found reports using a local TF-IDF text model with cosine similarity. Titles, categories, descriptions, locations, and incident dates contribute to a score from 0 to 100. The model runs inside PHP, requires no API key, and does not send report text to an outside service.
 
-The optional **Brand** field helps compare reports. Admins can also enter or correct brands directly in each match suggestion. When both reports have known but different brands, the suggestion score is capped below medium confidence; an unknown brand is not guessed. Suggestions are not proof of ownership and must be verified by School Admin. The current model has a small labeled dataset, so its score is an estimate and can produce false matches.
-
-In Admin **Lost & Found**, **Remove** hides a published report from public listings while retaining the report, photos, claims, and history. The Overview report table no longer exposes photo management.
+The feature is an assistant, not an automatic decision-maker. It only ranks possible pairs; School Admin must still inspect the report and verify ownership evidence. As more reports are collected, the scoring can later be upgraded to a supervised model trained from confirmed matches and rejected suggestions.
 
 Student pages: `student-overview.php`, `browse-items.php`, `report-item.php`, `item-details.php?id=ITEM_ID`, `my-reports.php`, and `student-profile.php`. Admin moderation and registered accounts are in `admin-dashboard.php`.
 

@@ -110,12 +110,9 @@ CREATE TABLE `item_history` (
 --
 
 CREATE TABLE `item_images` (
-  `image_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
   `item_id` int(10) UNSIGNED NOT NULL,
-  `view_angle` varchar(10) DEFAULT NULL,
   `mime_type` varchar(40) NOT NULL,
-  `image_data` longblob NOT NULL,
-  PRIMARY KEY (`image_id`)
+  `image_data` longblob NOT NULL
 ) ;
 
 -- --------------------------------------------------------
@@ -255,7 +252,7 @@ ALTER TABLE `item_history`
 -- Indexes for table `item_images`
 --
 ALTER TABLE `item_images`
-  ADD UNIQUE KEY `item_images_item_view_angle_unique` (`item_id`,`view_angle`);
+  ADD PRIMARY KEY (`item_id`);
 
 --
 -- Indexes for table `login_history`

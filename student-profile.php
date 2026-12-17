@@ -22,15 +22,15 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
 
       <div class="dashboard-content">
         <section class="profile-page" aria-labelledby="profile-heading">
-          <p class="dashboard-eyebrow">Student portal</p>
-          <h1 id="profile-heading">Student profile</h1>
-          <p class="profile-intro">Review and update the student details shown on your Campus Finds profile.</p>
+          <p class="dashboard-eyebrow">Campus account</p>
+          <h1 id="profile-heading">My profile</h1>
+          <p class="profile-intro">Review and update the account details shown on your Campus Finds profile.</p>
 
           <div class="profile-card">
             <div class="profile-card-heading">
               <span class="profile-avatar-large" id="profile-avatar" aria-hidden="true">S</span>
               <div>
-                <h2 id="profile-display-name">Your profile</h2>
+                <h2 id="profile-display-name">Your account</h2>
                 <p>Cavite State University · Cavite City Campus</p>
               </div>
             </div>
@@ -46,7 +46,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
                   <input id="last-name" name="lastName" type="text" autocomplete="family-name" required>
                 </div>
                 <div class="field">
-                  <label for="student-number">Student number</label>
+                  <label for="student-number">Student / staff number</label>
                   <input id="student-number" name="studentNumber" type="text" autocomplete="off" required>
                 </div>
                 <div class="field">

@@ -2,6 +2,7 @@
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'app.php';
 $currentUser = campus_require_page_role('admin');
 $csrfToken = campus_csrf_token();
+$isSuperAdmin = ($currentUser['role'] ?? '') === 'super_admin';
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
 ?>
 <!doctype html>
@@ -23,11 +24,31 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
       <div class="dashboard-content">
         <div class="dashboard-heading">
           <div>
-            <p class="dashboard-eyebrow">Campus administration</p>
-            <h1>School Admin dashboard</h1>
-            <p class="dashboard-subtitle">Oversee reports, verify ownership and keep our campus community safe.</p>
+            <p class="dashboard-eyebrow"><?= $isSuperAdmin ? 'Super Admin control center' : 'Campus administration' ?></p>
+            <h1><?= $isSuperAdmin ? 'Access, activity, and accountability' : 'School Admin dashboard' ?></h1>
+            <p class="dashboard-subtitle">A clearer view of administrator activity and the campus workflow that needs attention.</p>
+          </div>
+          <div class="dashboard-heading-actions admin-command-actions">
+            <a class="action-link" href="admin-dashboard.php">Back to overview</a>
+            <?php if ($isSuperAdmin): ?>
+              <a class="action-link primary" href="admin-accounts.php">Manage accounts</a>
+            <?php else: ?>
+              <a class="action-link primary" href="admin-claims.php">Review claims</a>
+            <?php endif; ?>
           </div>
         </div>
+
+        <section class="admin-command-hero" aria-labelledby="admin-command-hero-heading">
+          <div>
+            <p class="dashboard-eyebrow"><?= $isSuperAdmin ? 'Governance snapshot' : 'Campus workflow snapshot' ?></p>
+            <h2 id="admin-command-hero-heading"><?= $isSuperAdmin ? 'Keep every privileged action easy to review.' : 'Keep every campus report moving.' ?></h2>
+            <p>Use the activity and report panels to confirm what happened, who handled it, and which item journey needs attention.</p>
+          </div>
+          <div class="admin-command-status">
+            <span><i aria-hidden="true"></i> Monitoring active</span>
+            <small>Live campus workflow</small>
+          </div>
+        </section>
 
         <?php if (filter_var($_GET['reported'] ?? null, FILTER_VALIDATE_INT)): ?>
           <p class="profile-notice" role="status">Your item report was submitted and is waiting for review.</p>
@@ -57,8 +78,9 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         <section class="admin-panel" id="item-reviews" aria-labelledby="item-review-heading">
           <div class="admin-panel-heading">
             <div>
-              <h2 id="item-review-heading">Lost &amp; found reports</h2>
-              <p>Review status of recently submitted reports.</p>
+              <p class="admin-section-kicker">Lost-and-found pulse</p>
+              <h2 id="item-review-heading">Track the item journey</h2>
+              <p>Review the latest reports and keep each ticket moving through the campus workflow.</p>
             </div>
           </div>
           <p class="admin-count-pill" id="item-review-count" aria-live="polite">Loading…</p>
@@ -137,8 +159,108 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
   return cell;
 }
 
+// PASTE openItemPhotoManager() HERE
+
 function renderItemReviews(items, page = 1) {
   // existing code
+}
+
+async function openItemPhotoManager(item) {
+  const response = await fetch(
+    `api.php?action=admin-item-images&itemId=${encodeURIComponent(item.id)}`,
+    { credentials: "same-origin" }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    window.alert(result.error || "Unable to load report photos.");
+    return;
+  }
+
+  const images = result.images || [];
+
+  if (images.length === 0) {
+    window.alert("This report has no uploaded photos.");
+    return;
+  }
+
+  const panel = document.createElement("div");
+  panel.className = "admin-photo-manager";
+
+  const heading = document.createElement("h3");
+  heading.textContent = `Photos: ${item.title}`;
+  panel.append(heading);
+
+  for (const photo of images) {
+    const photoRow = document.createElement("div");
+    photoRow.className = "admin-photo-row";
+
+    const image = document.createElement("img");
+    image.src = `api.php?action=image&imageId=${encodeURIComponent(photo.image_id)}`;
+    image.alt = `Photo of ${item.title}`;
+    image.loading = "lazy";
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.textContent = "Remove Photo";
+    removeButton.className = "admin-page-button";
+
+    removeButton.addEventListener("click", async () => {
+      const confirmed = window.confirm(
+        "Are you sure you want to remove this photo? This action cannot be undone."
+      );
+
+      if (!confirmed) return;
+
+      removeButton.disabled = true;
+
+      try {
+        const deleteResponse = await fetch("api.php?action=delete-item-image", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken
+          },
+          body: JSON.stringify({
+            imageId: Number(photo.image_id)
+          })
+        });
+
+        const deleteResult = await deleteResponse.json();
+
+        if (!deleteResponse.ok) {
+          throw new Error(deleteResult.error || "Unable to delete photo.");
+        }
+
+        photoRow.remove();
+
+        if (panel.querySelectorAll(".admin-photo-row").length === 0) {
+          const emptyMessage = document.createElement("p");
+          emptyMessage.textContent = "No photos remaining for this report.";
+          panel.append(emptyMessage);
+        }
+
+      } catch (error) {
+        window.alert(error.message);
+        removeButton.disabled = false;
+      }
+    });
+
+    photoRow.append(image, removeButton);
+    panel.append(photoRow);
+  }
+
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.textContent = "Close";
+  closeButton.className = "admin-page-button";
+
+  closeButton.addEventListener("click", () => panel.remove());
+
+  panel.append(closeButton);
+  document.body.append(panel);
 }
 
     function makeOverviewItem(primary, secondary, status, icon) {
@@ -204,6 +326,18 @@ function renderItemReviews(items, page = 1) {
         itemSummary.append(thumbnail, itemCopy);
       
         itemCell.append(itemSummary);
+
+      const managePhotosButton = document.createElement("button");
+      managePhotosButton.type = "button";
+      managePhotosButton.className = "admin-page-button";
+      managePhotosButton.textContent = "Manage Photos";
+
+      managePhotosButton.addEventListener("click", () => {
+        console.log("Manage Photos clicked. Report ID:", item.id);
+        openItemPhotoManager(item);
+      });
+
+      itemCell.append(managePhotosButton);
 
       addCell(row, item.item_type);
 
@@ -363,9 +497,7 @@ function renderItemReviews(items, page = 1) {
       link.textContent = `${item.title || "Untitled report"} (${typeLabel})`;
       const details = document.createElement("small");
       details.textContent = [item.category, item.location, item.incident_date].filter(Boolean).join(" · ");
-      const brand = document.createElement("small");
-      brand.textContent = item.brand ? `Brand: ${item.brand}` : "Brand not specified";
-      wrapper.append(link, details, brand);
+      wrapper.append(link, details);
       return wrapper;
     }
 

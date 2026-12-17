@@ -65,7 +65,9 @@ try {
             'SELECT i.id, i.tracking_number, i.item_type, i.title, i.category, i.description, i.location, i.incident_date, i.incident_time,
                     i.status, i.created_at, u.first_name AS reporter_first_name, u.last_name AS reporter_last_name,
                     EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id) AS has_image,
-                    ' . campus_sql_image_ids_select() . ',
+                    (SELECT GROUP_CONCAT(im.image_id ORDER BY im.image_id ASC)
+                    FROM item_images im
+                    WHERE im.item_id = i.id) AS image_ids,
                     (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id AND c.status IN (\'pending\', \'processing\')) AS pending_claims,
                     EXISTS (SELECT 1 FROM claims c WHERE c.item_id = i.id AND c.status IN (\'pending\', \'processing\')) AS is_claimed
              FROM items i JOIN users u ON u.id = i.reporter_id
@@ -138,7 +140,9 @@ try {
                     i.status, i.created_at, u.first_name AS reporter_first_name, u.last_name AS reporter_last_name,
                     i.reporter_id = :viewer_owner AS is_mine,
                     EXISTS (SELECT 1 FROM item_images im WHERE im.item_id = i.id) AS has_image,
-                    ' . campus_sql_image_ids_select() . ',
+                    (SELECT GROUP_CONCAT(im.image_id ORDER BY im.image_id ASC)
+                    FROM item_images im
+                    WHERE im.item_id = i.id) AS image_ids,
                     (SELECT COUNT(*) FROM claims c WHERE c.item_id = i.id AND c.status IN (\'pending\', \'processing\')) AS pending_claims,
                     (SELECT status FROM claims c WHERE c.item_id = i.id AND c.claimant_id = :viewer_id LIMIT 1) AS my_claim_status
              FROM items i JOIN users u ON u.id = i.reporter_id
@@ -173,6 +177,69 @@ try {
             ]));
         }
         campus_json(['item' => $item]);
+    }
+
+    if ($method === 'GET' && $action === 'item-tracking') {
+        $viewer = campus_require_api_roles(['student', 'staff', 'admin']);
+        $trackingNumber = strtoupper(trim((string) ($_GET['trackingNumber'] ?? '')));
+        if (!preg_match('/^CF-\d{4}-\d{6,}$/', $trackingNumber)) {
+            campus_json(['error' => 'Enter a valid tracking number like CF-2026-000001.'], 422);
+        }
+
+        $viewerIsAdmin = in_array($viewer['role'], ['admin', 'super_admin'], true) ? 1 : 0;
+        $statement = campus_db()->prepare(
+            'SELECT i.id, i.tracking_number, i.item_type, i.title, i.category, i.description, i.location,
+                    i.incident_date, i.incident_time, i.status, i.created_at, i.updated_at,
+                    i.reporter_id = :viewer_id AS is_mine
+             FROM items i
+             WHERE i.tracking_number = :tracking_number
+               AND (i.reporter_id = :owner_id OR :viewer_is_admin = 1)'
+        );
+        $statement->execute([
+            'tracking_number' => $trackingNumber,
+            'viewer_id' => $viewer['id'],
+            'owner_id' => $viewer['id'],
+            'viewer_is_admin' => $viewerIsAdmin,
+        ]);
+        $item = $statement->fetch();
+        if (!$item) {
+            campus_json(['error' => 'This tracking number is not available to your account.'], 404);
+        }
+
+        $statusLabels = [
+            'pending' => 'Under review',
+            'published' => 'Active report',
+            'resolved' => 'Resolved',
+            'rejected' => 'Hidden / rejected',
+        ];
+        $statusDescriptions = [
+            'pending' => 'An administrator is checking the report.',
+            'published' => 'The report is active and visible in the campus listings.',
+            'resolved' => 'The item case has been completed or returned.',
+            'rejected' => 'The report is hidden from the campus listings.',
+        ];
+        $item['status_label'] = $statusLabels[$item['status']] ?? ucfirst((string) $item['status']);
+        $item['status_description'] = $statusDescriptions[$item['status']] ?? 'The latest status is shown here.';
+
+        $historyStatement = campus_db()->prepare(
+            'SELECT h.event_type, h.details, h.created_at AS event_at,
+                    actor.first_name AS actor_first_name, actor.last_name AS actor_last_name
+             FROM item_history h
+             LEFT JOIN users actor ON actor.id = h.actor_id
+             WHERE h.item_id = :item_id
+             ORDER BY h.created_at ASC, h.id ASC'
+        );
+        $historyStatement->execute(['item_id' => $item['id']]);
+        $eventLabels = [
+            'reported' => 'Report submitted',
+            'status_changed' => 'Status updated',
+        ];
+        $history = array_map(static function (array $event) use ($eventLabels): array {
+            $event['event_label'] = $eventLabels[$event['event_type']] ?? 'Ticket update';
+            return $event;
+        }, $historyStatement->fetchAll());
+
+        campus_json(['item' => $item, 'history' => $history]);
     }
 
     if ($method === 'GET' && $action === 'my-items') {
@@ -495,7 +562,7 @@ if ($method === 'GET' && $action === 'image') {
     if ($method === 'GET' && $action === 'admin-smart-matches') {
         campus_require_api_role('admin');
         $items = campus_db()->query(
-            "SELECT id, item_type, title, category, brand, description, location, incident_date
+            "SELECT id, item_type, title, category, description, location, incident_date
              FROM items
              WHERE status IN ('pending', 'published')
              ORDER BY created_at DESC, id DESC
@@ -504,8 +571,8 @@ if ($method === 'GET' && $action === 'image') {
         campus_json([
             'matches' => campus_ml_rank_item_matches($items),
             'model' => [
-                'name' => 'Local Random Forest and MobileNet lost/found matcher',
-                'version' => '1.1',
+                'name' => 'Local TF-IDF lost/found matcher',
+                'version' => '1.0',
                 'note' => 'Suggestions are not proof of ownership. School Admin must verify each match.',
             ],
         ]);
@@ -571,37 +638,6 @@ if ($method === 'GET' && $action === 'image') {
     }
 
     campus_require_csrf();
-    if ($action === 'suggest-category') {
-        campus_require_api_roles(['student', 'staff', 'admin', 'super_admin']);
-        $suggestionInput = json_decode(file_get_contents('php://input') ?: '', true);
-        if (!is_array($suggestionInput)) {
-            campus_json(['error' => 'Invalid request data.'], 400);
-        }
-        $imageDataUrls = $suggestionInput['imageData'] ?? [];
-        if (is_string($imageDataUrls)) {
-            $imageDataUrls = [$imageDataUrls];
-        }
-        if (!is_array($imageDataUrls) || $imageDataUrls === [] || count($imageDataUrls) > 4) {
-            campus_json(['error' => 'Select between 1 and 4 photos for category recognition.'], 422);
-        }
-
-        $imageData = [];
-        $totalImageBytes = 0;
-        foreach ($imageDataUrls as $imageDataUrl) {
-            if (!is_string($imageDataUrl)) {
-                campus_json(['error' => 'Invalid image data.'], 422);
-            }
-            [$decodedImage] = campus_decode_item_image($imageDataUrl);
-            $totalImageBytes += strlen($decodedImage);
-            if ($totalImageBytes > 20 * 1024 * 1024) {
-                campus_json(['error' => 'Combined photos must be 20 MB or less.'], 422);
-            }
-            $imageData[] = $decodedImage;
-        }
-
-        campus_json(campus_ml_suggest_item_category($imageData));
-    }
-
     if ($action === 'logout') {
         $user = campus_current_user();
         if ($user && in_array($user['role'], ['admin', 'super_admin'], true)) {
@@ -626,98 +662,6 @@ if ($method === 'GET' && $action === 'image') {
     $input = json_decode(file_get_contents('php://input') ?: '', true);
     if (!is_array($input)) {
         campus_json(['error' => 'Invalid request data.'], 400);
-    }
-
-    if ($action === 'chat') {
-        $user = campus_require_api_roles(['student', 'staff', 'admin']);
-        $message = trim(campus_input_text($input, 'message'));
-        if ($message === '') {
-            campus_json(['error' => 'Enter a message for the assistant.'], 422);
-        }
-        if (strlen($message) > 500) {
-            campus_json(['error' => 'Keep your message under 500 characters.'], 422);
-        }
-
-        $lowerMessage = strtolower($message);
-        $fallback = '';
-        if (preg_match('/\b(report|submit|add|lost|missing)\b/', $lowerMessage)) {
-            $fallback = 'To report an item, open “Report Items” from the navigation, choose Lost or Found, add clear details and photos, then submit it for review. Include the item type, color, location, date, and any safe identifying detail.';
-        } elseif (preg_match('/\b(claim|ownership|approve|pickup)\b/', $lowerMessage)) {
-            $fallback = 'To claim a found item, open “View found items,” select the item, and submit an ownership claim with details and evidence. The School Admin may change your claim to Waiting, Verified, Approved, Ready for Pickup, or Declined.';
-        } elseif (preg_match('/\b(status|claim|track|review)\b/', $lowerMessage)) {
-            $fallback = 'You can track claim progress from My reports & claims or the Overview page. Pending means awaiting review, Processing means verification is underway, Approved or Ready for Pickup means collection can proceed, and Declined means the claim was not approved.';
-        } elseif (preg_match('/\b(found|search|browse|look|where)\b/', $lowerMessage)) {
-            $fallback = 'Open “View found items” to browse published found reports and search by item, category, or location. Found item descriptions are kept available, while ownership details are shared only through the verified claim process.';
-        } else {
-            $fallback = 'I can help with reporting lost or found items, searching published reports, submitting an ownership claim, and checking claim statuses. Try asking “How do I report a lost item?”';
-        }
-
-        $database = campus_db();
-        $itemsQuery = $database->prepare(
-            "SELECT i.id, i.item_type, i.title, i.category, i.location, i.status, i.created_at
-             FROM items i
-             WHERE i.status = 'published'
-             ORDER BY i.created_at DESC, i.id DESC
-             LIMIT 20"
-        );
-        $itemsQuery->execute();
-        $items = [];
-        foreach ($itemsQuery->fetchAll() as $item) {
-            $items[] = [
-                'id' => (int) $item['id'],
-                'type' => $item['item_type'],
-                'title' => $item['title'],
-                'category' => $item['category'],
-                'location' => $user['role'] === 'admin' ? $item['location'] : ($item['item_type'] === 'lost' ? $item['location'] : 'Use claim details'),
-            ];
-        }
-
-        $claimsContext = [];
-        if (in_array($user['role'], ['student', 'staff'], true)) {
-            $claimsQuery = $database->prepare(
-                'SELECT c.status, i.title
-                 FROM claims c JOIN items i ON i.id = c.item_id
-                 WHERE c.claimant_id = :user_id
-                 ORDER BY c.updated_at DESC, c.id DESC LIMIT 10'
-            );
-            $claimsQuery->execute(['user_id' => $user['id']]);
-            foreach ($claimsQuery->fetchAll() as $claim) {
-                $claimsContext[] = ['item' => $claim['title'], 'status' => $claim['status']];
-            }
-        }
-
-        if (preg_match('/\b(my|recent|current)\b.*\b(claim|status)\b|\bclaim status\b/', $lowerMessage)
-            && $claimsContext !== []) {
-            $statusLabels = [
-                'pending' => 'Waiting',
-                'processing' => 'Verified',
-                'approved' => 'Approved',
-                'ready_for_pickup' => 'Ready for Pickup',
-                'rejected' => 'Declined',
-            ];
-            $updates = array_map(
-                static fn (array $claim): string => $claim['item'] . ': ' . ($statusLabels[$claim['status']] ?? 'Status unavailable'),
-                array_slice($claimsContext, 0, 5)
-            );
-            campus_json(['reply' => 'Your recent claim statuses are: ' . implode('; ', $updates) . '.']);
-        }
-
-        if (preg_match('/\b(found|search|browse|available)\b.*\b(item|items|report|reports)\b|\bshow.*items\b/', $lowerMessage)
-            && $items !== []) {
-            $matches = array_slice(array_filter(
-                $items,
-                static fn (array $item): bool => $item['type'] === 'found'
-            ), 0, 5);
-            if ($matches !== []) {
-                $names = array_map(
-                    static fn (array $item): string => $item['title'] . ' (item #' . $item['id'] . ')',
-                    $matches
-                );
-                campus_json(['reply' => 'Recently published found items: ' . implode(', ', $names) . '. Open View found items to search and view details.']);
-            }
-        }
-
-        campus_json(['reply' => $fallback]);
     }
 
     if ($action === 'forgot-password') {
@@ -849,7 +793,119 @@ if ($method === 'GET' && $action === 'image') {
 
     if ($action === 'recognize-item-image') {
         campus_require_api_roles(['student', 'admin']);
-        campus_json(['error' => 'Photo recognition requires an external AI provider, which is not enabled in this system. Enter the item details manually.'], 503);
+        $apiKey = getenv('CAMPUS_FINDS_GEMINI_API_KEY');
+        if ($apiKey === false || trim($apiKey) === '') {
+            campus_json(['error' => 'AI photo recognition is not configured. Ask the site administrator to add the Gemini API key.'], 503);
+        }
+        $apiKey = trim($apiKey);
+        if (preg_match('/[\r\n]/', $apiKey)) {
+            error_log('Gemini item image recognition is misconfigured: API key contains a line break.');
+            campus_json(['error' => 'AI photo recognition is not configured correctly. Contact the site administrator.'], 503);
+        }
+
+        $imageDataUrls = $input['imageData'] ?? null;
+        if (is_string($imageDataUrls)) {
+            $imageDataUrls = [$imageDataUrls];
+        }
+        if (!is_array($imageDataUrls) || count($imageDataUrls) > 10 || $imageDataUrls === []) {
+            campus_json(['error' => 'Choose between 1 and 10 photos for image search.'], 422);
+        }
+        $images = [];
+        $totalImageBytes = 0;
+        foreach ($imageDataUrls as $imageDataUrl) {
+            [$imageData, $imageMime] = campus_decode_item_image($imageDataUrl, 20 * 1024 * 1024);
+            $totalImageBytes += strlen($imageData);
+            if ($totalImageBytes > 20 * 1024 * 1024) {
+                campus_json(['error' => 'All selected photos together must be no larger than 20 MB.'], 422);
+            }
+            $images[] = [$imageData, $imageMime];
+        }
+        $categories = ['Electronics', 'ID / Cards', 'Books & School Supplies', 'Personal Items', 'Clothing & Accessories', 'Keys', 'Other'];
+        $prompt = 'Identify the main lost-or-found object shown across these photos, which may show the same item from different angles. '
+            . 'Do not read, repeat, or infer personal information from IDs, cards, screens, labels, or documents. '
+            . 'Do not guess a brand, owner, location, date, or details that are not clearly visible. '
+            . 'Return concise search keywords as the title, one category from the allowed categories, and a description of visible physical traits only. '
+            . 'If the object is unclear, use a cautious general title and the Other category. Allowed categories: '
+            . implode(', ', $categories) . '.';
+        $requestBody = [
+            'contents' => [[
+                'parts' => array_merge(
+                    [['text' => $prompt]],
+                    array_map(static fn (array $image): array => ['inlineData' => [
+                        'mimeType' => $image[1],
+                        'data' => base64_encode($image[0]),
+                    ]], $images)
+                ),
+            ]],
+            'generationConfig' => [
+                'responseMimeType' => 'application/json',
+                'responseSchema' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'title' => ['type' => 'STRING'],
+                        'category' => ['type' => 'STRING', 'enum' => $categories],
+                        'description' => ['type' => 'STRING'],
+                    ],
+                    'required' => ['title', 'category', 'description'],
+                ],
+            ],
+        ];
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => "Content-Type: application/json\r\nX-Goog-Api-Key: {$apiKey}\r\n",
+                'content' => json_encode($requestBody, JSON_THROW_ON_ERROR),
+                'timeout' => 45,
+                'ignore_errors' => true,
+            ],
+        ]);
+        $http_response_header = [];
+        $responseBody = @file_get_contents(
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+            false,
+            $context
+        );
+        $httpStatus = 0;
+        foreach ($http_response_header ?? [] as $responseHeader) {
+            if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $responseHeader, $statusMatch)) {
+                $httpStatus = (int) $statusMatch[1];
+            }
+        }
+        if ($responseBody === false || $httpStatus < 200 || $httpStatus >= 300) {
+            error_log('Gemini item image recognition failed with HTTP status ' . $httpStatus . '.');
+            campus_json(['error' => 'AI photo recognition is temporarily unavailable. Try again later.'], 502);
+        }
+
+        $providerResult = json_decode($responseBody, true);
+        $suggestionText = $providerResult['candidates'][0]['content']['parts'][0]['text'] ?? null;
+        $suggestion = is_string($suggestionText) ? json_decode($suggestionText, true) : null;
+        if (
+            !is_array($suggestion)
+            || !is_string($suggestion['title'] ?? null)
+            || !is_string($suggestion['category'] ?? null)
+            || !is_string($suggestion['description'] ?? null)
+        ) {
+            error_log('Gemini item image recognition returned an invalid suggestion.');
+            campus_json(['error' => 'AI photo recognition could not identify the image. Try another photo.'], 502);
+        }
+
+        $title = trim($suggestion['title']);
+        $category = trim($suggestion['category']);
+        $description = trim($suggestion['description']);
+        if (
+            strlen($title) < 3 || strlen($title) > 120
+            || !in_array($category, $categories, true)
+            || strlen($description) < 15 || strlen($description) > 1000
+        ) {
+            error_log('Gemini item image recognition returned out-of-range suggestion fields.');
+            campus_json(['error' => 'AI photo recognition could not create valid report details. Try another photo.'], 502);
+        }
+
+        campus_json(['suggestion' => [
+            'title' => $title,
+            'category' => $category,
+            'description' => $description,
+        ]]);
     }
 
     if ($action === 'login') {
@@ -1112,7 +1168,6 @@ if ($method === 'GET' && $action === 'image') {
         $type = campus_input_text($input, 'itemType');
         $title = trim(campus_input_text($input, 'title'));
         $category = trim(campus_input_text($input, 'category'));
-        $brand = trim(campus_input_text($input, 'brand'));
         $description = trim(campus_input_text($input, 'description'));
         $location = trim(campus_input_text($input, 'location'));
         $incidentDate = campus_input_text($input, 'incidentDate');
@@ -1125,7 +1180,6 @@ if ($method === 'GET' && $action === 'image') {
             !in_array($type, ['lost', 'found'], true)
             || strlen($title) < 3 || strlen($title) > 120
             || !in_array($category, $categories, true)
-            || strlen($brand) > 100
             || strlen($description) < 15 || strlen($description) > 2000
             || $location === '' || strlen($location) > 160
             || !$validDate || $validDate->format('Y-m-d') !== $incidentDate
@@ -1147,35 +1201,11 @@ if ($method === 'GET' && $action === 'image') {
             campus_json(['error' => 'You can upload a maximum of 4 images per report.'], 422);
         }
 
-        $imageAngles = $input['imageAngles'] ?? [];
-        if ($imageAngles === []) {
-            $imageAngles = array_fill(0, count($imageDataUrls), null);
-        } elseif (!is_array($imageAngles) || count($imageAngles) !== count($imageDataUrls)) {
-            campus_json(['error' => 'Photo angles must match the selected photos.'], 422);
-        }
-        $imageDataUrls = array_values($imageDataUrls);
-        $imageAngles = array_values($imageAngles);
-
         $images = [];
-        $seenImageAngles = [];
-        $totalImageBytes = 0;
 
-        foreach ($imageDataUrls as $index => $imageDataUrl) {
+        foreach ($imageDataUrls as $imageDataUrl) {
             if (!is_string($imageDataUrl)) {
                 campus_json(['error' => 'Invalid image data.'], 422);
-            }
-            $imageAngle = $imageAngles[$index];
-            if (
-                $imageAngle !== null
-                && (!is_string($imageAngle) || !in_array($imageAngle, ['front', 'back', 'left', 'right'], true))
-            ) {
-                campus_json(['error' => 'Choose a valid photo angle.'], 422);
-            }
-            if ($imageAngle !== null && isset($seenImageAngles[$imageAngle])) {
-                campus_json(['error' => 'Upload no more than one photo for each angle.'], 422);
-            }
-            if ($imageAngle !== null) {
-                $seenImageAngles[$imageAngle] = true;
             }
 
             error_log(
@@ -1184,14 +1214,9 @@ if ($method === 'GET' && $action === 'image') {
             (is_string($imageDataUrl) ? substr($imageDataUrl, 0, 40) : 'not a string')
             );
             [$imageData, $imageMime] = campus_decode_item_image($imageDataUrl);
-            $totalImageBytes += strlen($imageData);
-            if ($totalImageBytes > 20 * 1024 * 1024) {
-                campus_json(['error' => 'Combined report photos must be 20 MB or less.'], 422);
-            }
             $images[] = [
                 'data' => $imageData,
                 'mime' => $imageMime,
-                'angle' => $imageAngle,
             ];
         }
 
@@ -1201,9 +1226,9 @@ if ($method === 'GET' && $action === 'image') {
         try {
             $trackingNumberPlaceholder = 'PENDING-' . bin2hex(random_bytes(8));
             $insertItemSql = "INSERT INTO items
-                    (reporter_id, item_type, title, category, brand, description, location, incident_date, incident_time, tracking_number, status)
+                    (reporter_id, item_type, title, category, description, location, incident_date, incident_time, tracking_number, status)
                  VALUES
-                    (:reporter_id, :item_type, :title, :category, :brand, :description, :location, :incident_date, :incident_time, :tracking_number, 'published')"
+                    (:reporter_id, :item_type, :title, :category, :description, :location, :incident_date, :incident_time, :tracking_number, 'published')"
                 . (campus_db_driver() === 'pgsql' ? ' RETURNING id' : '');
             $statement = $database->prepare($insertItemSql);
             $statement->execute([
@@ -1211,7 +1236,6 @@ if ($method === 'GET' && $action === 'image') {
                 'item_type' => $type,
                 'title' => $title,
                 'category' => $category,
-                'brand' => $brand !== '' ? $brand : null,
                 'description' => $description,
                 'location' => $location,
                 'incident_date' => $incidentDate,
@@ -1242,17 +1266,11 @@ if ($method === 'GET' && $action === 'image') {
            
             if ($images !== []) {
                 $imageStatement = $database->prepare(
-                    'INSERT INTO item_images (item_id, view_angle, mime_type, image_data)
-                     VALUES (:item_id, :view_angle, :mime_type, :image_data)'
+                    'INSERT INTO item_images (item_id, mime_type, image_data) VALUES (:item_id, :mime_type, :image_data)'
                 );
 
                 foreach ($images as $image) {
                     $imageStatement->bindValue(':item_id', $itemId, PDO::PARAM_INT);
-                    $imageStatement->bindValue(
-                        ':view_angle',
-                        $image['angle'],
-                        $image['angle'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR
-                    );
                     $imageStatement->bindValue(':mime_type', $image['mime'], PDO::PARAM_STR);
                     $imageStatement->bindValue(':image_data', $image['data'], PDO::PARAM_LOB);
                     $imageStatement->execute();
@@ -1277,28 +1295,6 @@ if ($method === 'GET' && $action === 'image') {
             'itemId' => $itemId,
             'trackingNumber' => $trackingNumber,
         ], 201);
-    }
-    if ($action === 'admin-update-item-brand') {
-        campus_require_api_role('admin');
-        $itemId = filter_var($input['itemId'] ?? null, FILTER_VALIDATE_INT);
-        $brand = trim(campus_input_text($input, 'brand'));
-        if (!$itemId || $itemId < 1 || strlen($brand) > 100) {
-            campus_json(['error' => 'Enter a valid item and brand.'], 422);
-        }
-
-        $database = campus_db();
-        $itemExists = $database->prepare('SELECT id FROM items WHERE id = :id');
-        $itemExists->execute(['id' => $itemId]);
-        if ($itemExists->fetchColumn() === false) {
-            campus_json(['error' => 'This item report is unavailable.'], 404);
-        }
-
-        $updateBrand = $database->prepare('UPDATE items SET brand = :brand WHERE id = :id');
-        $updateBrand->execute([
-            'brand' => $brand !== '' ? $brand : null,
-            'id' => $itemId,
-        ]);
-        campus_json(['message' => 'Brand saved. Match suggestions are being refreshed.']);
     }
 if ($action === 'delete-item-image') {
     $admin = campus_require_api_role('admin');
