@@ -33,10 +33,10 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'student-shell.php';
 </head>
 <body class="dashboard-body">
   <div class="dashboard">
-    <?php campus_student_sidebar('overview', $csrfToken); ?>
+    <?php campus_student_sidebar('overview'); ?>
 
     <main class="dashboard-main">
-      <?php campus_student_topbar(campus_public_user($currentUser)); ?>
+      <?php campus_student_topbar(campus_public_user($currentUser), $csrfToken); ?>
 
       <div class="dashboard-content">
         <div class="dashboard-heading">

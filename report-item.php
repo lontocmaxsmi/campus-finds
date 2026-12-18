@@ -20,9 +20,9 @@ if ($isAdmin) {
 </head>
 <body class="dashboard-body<?= $isAdmin ? ' admin-dashboard-body admin-item-report-body' : '' ?>">
   <div class="dashboard">
-    <?php if ($isAdmin) { campus_admin_navigation('report'); } else { campus_student_sidebar('report', $csrfToken); } ?>
+    <?php if ($isAdmin) { campus_admin_navigation('report'); } else { campus_student_sidebar('report'); } ?>
     <main class="dashboard-main">
-      <?php if ($isAdmin) { campus_admin_topbar($user, $csrfToken); } else { campus_student_topbar(campus_public_user($user)); } ?>
+      <?php if ($isAdmin) { campus_admin_topbar($user, $csrfToken); } else { campus_student_topbar(campus_public_user($user), $csrfToken); } ?>
       <div class="dashboard-content">
         <section class="report-page" aria-labelledby="report-heading">
           <h1 id="report-heading">Report a lost or found item</h1>

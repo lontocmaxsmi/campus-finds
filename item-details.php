@@ -21,9 +21,9 @@ if ($isAdmin) {
 </head>
 <body class="dashboard-body">
   <div class="dashboard">
-    <?php if ($isAdmin) { campus_admin_navigation('browse'); } else { campus_student_sidebar('browse', $csrfToken); } ?>
+    <?php if ($isAdmin) { campus_admin_navigation('browse'); } else { campus_student_sidebar('browse'); } ?>
     <main class="dashboard-main">
-      <?php if ($isAdmin) { campus_admin_topbar($user, $csrfToken); } else { campus_student_topbar(campus_public_user($user)); } ?>
+      <?php if ($isAdmin) { campus_admin_topbar($user, $csrfToken); } else { campus_student_topbar(campus_public_user($user), $csrfToken); } ?>
       <div class="dashboard-content">
         <p><a class="profile-back-link" href="browse-items.php">← Back to browse</a></p>
         <p class="inline-message" id="detail-message" role="status" aria-live="polite">Loading item details…</p>

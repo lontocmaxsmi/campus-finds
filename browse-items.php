@@ -20,9 +20,9 @@ if ($isAdmin) {
 </head>
 <body class="dashboard-body<?= $isAdmin ? ' admin-dashboard-body admin-browse-body' : '' ?>">
   <div class="dashboard">
-    <?php if ($isAdmin) { campus_admin_navigation('browse'); } else { campus_student_sidebar('browse', $csrfToken); } ?>
+    <?php if ($isAdmin) { campus_admin_navigation('browse'); } else { campus_student_sidebar('browse'); } ?>
     <main class="dashboard-main">
-      <?php if ($isAdmin) { campus_admin_topbar($user, $csrfToken); } else { campus_student_topbar(campus_public_user($user)); } ?>
+      <?php if ($isAdmin) { campus_admin_topbar($user, $csrfToken); } else { campus_student_topbar(campus_public_user($user), $csrfToken); } ?>
       <div class="dashboard-content">
         <div class="dashboard-heading">
           <div>

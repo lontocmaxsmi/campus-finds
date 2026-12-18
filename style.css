@@ -2973,6 +2973,14 @@ input {
     gap: 6px;
   }
 
+  .student-topbar-actions {
+    gap: 8px;
+  }
+
+  .dashboard-topbar .topbar-logout-link {
+    min-height: 44px;
+  }
+
   .user-name,
   .notification-button,
   .portal-pill {
@@ -7182,6 +7190,22 @@ body {
   display: flex;
   align-items: center;
   gap: 15px;
+}
+
+.dashboard-topbar .topbar-logout-link {
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid #d7e3d8;
+  border-radius: 7px;
+  background: #fff;
+  color: #45634f;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dashboard-topbar .topbar-logout-link:hover {
+  background: #edf5ed;
 }
 
 .dashboard-body:not(.admin-dashboard-body) .dashboard-content {

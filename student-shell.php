@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-function campus_student_sidebar(string $active, string $csrfToken, string $role = ''): void
+function campus_student_sidebar(string $active, string $role = ''): void
 {
     if ($role === '') {
         $sessionUser = campus_current_user();
@@ -47,10 +47,6 @@ function campus_student_sidebar(string $active, string $csrfToken, string $role 
               <?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?>
             </a>
           <?php endforeach; ?>
-          <button type="button" class="logout-link" data-logout data-csrf="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-            <span aria-hidden="true">↪</span>
-            Log out
-          </button>
         </nav>
       </div>
       <div class="dashboard-sidebar-bottom">
@@ -65,7 +61,7 @@ function campus_student_sidebar(string $active, string $csrfToken, string $role 
     <?php
 }
 
-function campus_student_topbar(array $user): void
+function campus_student_topbar(array $user, string $csrfToken): void
 {
     $name = trim($user['firstName'] . ' ' . $user['lastName']);
     $initial = function_exists('mb_substr') ? mb_substr($name, 0, 1, 'UTF-8') : substr($name, 0, 1);
@@ -94,6 +90,7 @@ function campus_student_topbar(array $user): void
           <span class="user-avatar" id="user-avatar" aria-hidden="true"><?= htmlspecialchars($initial, ENT_QUOTES, 'UTF-8') ?></span>
           <span class="user-name"><span id="user-name"><?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?></span><small id="user-program"><?= htmlspecialchars($user['program'] ?: 'Cavite City Campus', ENT_QUOTES, 'UTF-8') ?></small></span>
         </a>
+        <button type="button" class="logout-link topbar-logout-link" data-logout data-csrf="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">Log out</button>
         </div>
       </div>
     </header>

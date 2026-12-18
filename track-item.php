@@ -26,9 +26,9 @@ if ($isAdmin) {
 </head>
 <body class="dashboard-body<?= $isAdmin ? ' admin-dashboard-body' : '' ?>">
   <div class="dashboard">
-    <?php if ($isAdmin) { campus_admin_navigation('tracking'); } else { campus_student_sidebar('tracking', $csrfToken); } ?>
+    <?php if ($isAdmin) { campus_admin_navigation('tracking'); } else { campus_student_sidebar('tracking'); } ?>
     <main class="dashboard-main">
-      <?php if ($isAdmin) { campus_admin_topbar($user, $csrfToken); } else { campus_student_topbar(campus_public_user($user)); } ?>
+      <?php if ($isAdmin) { campus_admin_topbar($user, $csrfToken); } else { campus_student_topbar(campus_public_user($user), $csrfToken); } ?>
       <div class="dashboard-content tracking-page-content">
         <div class="dashboard-heading">
           <div>

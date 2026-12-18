@@ -88,7 +88,7 @@ function campus_admin_topbar(array $user, string $csrfToken, bool $showNotificat
         <?php endif; ?>
         <span class="user-avatar" aria-hidden="true"><?= htmlspecialchars($initial, ENT_QUOTES, 'UTF-8') ?></span>
         <span class="user-name"><?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?><small>Cavite City Campus</small></span>
-        <button type="button" class="logout-link" data-logout data-csrf="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">Log out</button>
+        <button type="button" class="logout-link topbar-logout-link" data-logout data-csrf="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">Log out</button>
       </div>
     </header>
     <script>
