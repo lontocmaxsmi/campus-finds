@@ -1057,9 +1057,9 @@ if ($method === 'GET' && $action === 'image') {
             !filter_var($profile['email'], FILTER_VALIDATE_EMAIL) ||
             !str_ends_with($profile['email'], '@cvsu.edu.ph') ||
             strlen($password) < 8 ||
-            strlen($password) > 72
+            strlen($password) > 16
         ) {
-            campus_json(['error' => 'Choose Student or Staff and enter valid account details with a password between 8 and 72 characters.'], 422);
+            campus_json(['error' => 'Choose Student or Staff and enter valid account details with a password between 8 and 16 characters.'], 422);
         }
 
         $database = campus_db();
