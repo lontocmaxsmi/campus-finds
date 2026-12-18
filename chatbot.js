@@ -16,13 +16,11 @@
         </header>
         <div class="campus-chatbot-messages" id="campus-chatbot-messages" aria-live="polite">
           <article class="campus-chat-message assistant">
-            <strong>Hello!</strong><p>I can help with reporting, finding items, claims, and password recovery.</p>
+            <strong>Hello!</strong><p>Paste a CF ticket number to check its status, or ask whether a specific item has been reported missing.</p>
           </article>
         </div>
         <div class="campus-chatbot-suggestions" id="campus-chatbot-suggestions">
-          <button type="button" data-chatbot-prompt="How do I report an item?">How to report?</button>
-          <button type="button" data-chatbot-prompt="How do I submit a claim?">How to claim?</button>
-          <button type="button" data-chatbot-prompt="Find a found item">Find an item</button>
+          <button type="button" data-chatbot-prompt="Check my report status">Check status</button>
         </div>
         <form class="campus-chatbot-form" id="campus-chatbot-form">
           <label class="sr-only" for="campus-chatbot-input">Type your question</label>
@@ -64,26 +62,6 @@
       return article;
     };
 
-    const renderItems = (items) => {
-      if (!Array.isArray(items) || !items.length) return;
-      const list = document.createElement("div");
-      list.className = "campus-chatbot-results";
-      items.slice(0, 8).forEach((item) => {
-        const link = document.createElement("a");
-        link.className = "campus-chatbot-result";
-        link.href = `item-details.php?id=${encodeURIComponent(item.id)}`;
-        link.innerHTML = "";
-        const heading = document.createElement("strong");
-        heading.textContent = item.title || "Untitled item";
-        const location = document.createElement("small");
-        location.textContent = item.location || "Location not listed";
-        link.append(heading, location);
-        list.append(link);
-      });
-      messages.append(list);
-      messages.scrollTop = messages.scrollHeight;
-    };
-
     const ensureCsrf = async () => {
       if (csrfToken) return csrfToken;
       const response = await fetch("api.php?action=current", { credentials: "same-origin" });
@@ -116,8 +94,11 @@
           return;
         }
         appendMessage(result.reply || "I do not have an answer for that yet.");
-        renderItems(result.items);
-        if (Array.isArray(result.suggestions) && result.suggestions.length) {
+        if (result.answer_type === "yes_no") {
+          suggestions.replaceChildren();
+          suggestions.hidden = true;
+        } else if (Array.isArray(result.suggestions) && result.suggestions.length) {
+          suggestions.hidden = false;
           suggestions.replaceChildren();
           result.suggestions.slice(0, 4).forEach((prompt) => {
             const button = document.createElement("button");
@@ -127,6 +108,9 @@
             button.addEventListener("click", () => sendMessage(prompt));
             suggestions.append(button);
           });
+        } else {
+          suggestions.replaceChildren();
+          suggestions.hidden = true;
         }
       } catch (error) {
         typing.remove();

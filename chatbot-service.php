@@ -12,33 +12,50 @@ function campus_chatbot_reply(string $message, ?array $user): array
 
     if ($normalized === '') {
         return [
-            'reply' => 'Type a question about reports, claims, lost items, found items, or account recovery.',
+            'reply' => 'Enter a CF ticket number to check a report status, or name an item to check whether it was reported missing.',
             'items' => [],
-            'suggestions' => ['How do I report an item?', 'How do I submit a claim?', 'How do I reset my password?'],
+            'suggestions' => [],
         ];
     }
 
-    if (preg_match('/\b(password|reset|forgot|recover)\b/u', $normalized)) {
-        return [
-            'reply' => 'Open “Forgot password?” on the login page, enter your CvSU email, and enter the 6-digit verification code sent to it.',
-            'items' => [],
-            'suggestions' => ['How do I register?', 'How do I report an item?', 'How do I submit a claim?'],
-        ];
-    }
+    // A tracking number or status question must be handled before broad FAQ keywords such as "report".
+    if (preg_match('/\b((?:CF|CL)-\d{4}-\d{6,})\b/i', strtoupper($message), $trackingMatch)) {
+        if ($user === null) {
+            return [
+                'reply' => 'Please sign in to check this status.',
+                'items' => [],
+                'suggestions' => [],
+            ];
+        }
 
-    if (preg_match('/\b(register|registration|sign up|create an account|account)\b/u', $normalized)) {
-        return [
-            'reply' => 'Choose “Create an account” on the login page. Enter your details, verify the code sent to your CvSU email, and then sign in.',
-            'items' => [],
-            'suggestions' => ['How do I report an item?', 'How do I submit a claim?', 'How do I reset my password?'],
-        ];
-    }
-
-    if (preg_match('/\b(CL-\d{4}-\d{6,})\b/i', strtoupper($message), $codeMatch) && $user !== null) {
-        $trackingNumber = $codeMatch[1];
-        $database = campus_db();
+        $trackingNumber = $trackingMatch[1];
         $viewerIsAdmin = in_array((string) ($user['role'] ?? ''), ['admin', 'super_admin'], true);
-        $statement = $database->prepare(
+        if (str_starts_with($trackingNumber, 'CF-')) {
+            $statement = campus_db()->prepare(
+                'SELECT i.item_type, i.title, i.status
+                 FROM items i
+                 WHERE i.tracking_number = :tracking_number
+                   AND (i.reporter_id = :owner_id OR :viewer_is_admin = 1)'
+            );
+            $statement->execute([
+                'tracking_number' => $trackingNumber,
+                'owner_id' => $user['id'],
+                'viewer_is_admin' => $viewerIsAdmin ? 1 : 0,
+            ]);
+            $report = $statement->fetch();
+            if (!$report) {
+                return ['reply' => 'I could not find that report in your account.', 'items' => [], 'suggestions' => []];
+            }
+            $labels = ['pending' => 'Under review', 'published' => 'Published', 'resolved' => 'Resolved', 'rejected' => 'Not approved'];
+            $status = $labels[(string) $report['status']] ?? (string) $report['status'];
+            return [
+                'reply' => 'Your ' . $report['item_type'] . ' report “' . $report['title'] . '” is ' . $status . '.',
+                'items' => [],
+                'suggestions' => [],
+            ];
+        }
+
+        $statement = campus_db()->prepare(
             'SELECT c.status, i.title
              FROM claims c JOIN items i ON i.id = c.item_id
              WHERE c.tracking_number = :tracking_number
@@ -50,142 +67,115 @@ function campus_chatbot_reply(string $message, ?array $user): array
             'viewer_is_admin' => $viewerIsAdmin ? 1 : 0,
         ]);
         $claim = $statement->fetch();
-        if ($claim) {
-            $labels = [
-                'pending' => 'waiting for School Admin review',
-                'processing' => 'verified',
-                'approved' => 'approved',
-                'ready_for_pickup' => 'ready for pickup',
-                'rejected' => 'declined',
-            ];
-            $status = $labels[(string) $claim['status']] ?? (string) $claim['status'];
-            return [
-                'reply' => 'Claim ticket ' . $trackingNumber . ' for “' . $claim['title'] . '” is ' . $status . '.',
-                'items' => [],
-                'suggestions' => ['How do I submit a claim?', 'Find a found item', 'Check my report status'],
-            ];
+        if (!$claim) {
+            return ['reply' => 'I could not find that claim in your account.', 'items' => [], 'suggestions' => []];
+        }
+        $labels = ['pending' => 'Waiting for review', 'processing' => 'Verified', 'approved' => 'Approved', 'ready_for_pickup' => 'Ready for pickup', 'rejected' => 'Declined'];
+        $status = $labels[(string) $claim['status']] ?? (string) $claim['status'];
+        return [
+            'reply' => 'Your claim for “' . $claim['title'] . '” is ' . $status . '.',
+            'items' => [],
+            'suggestions' => [],
+        ];
+    }
+
+    if (
+        preg_match('/\b(status|progress|tracking|update)\b/u', $normalized)
+        && preg_match('/\b(report|lost|found|item|claim|ownership|nawala)\b/u', $normalized)
+    ) {
+        if ($user === null) {
+            return ['reply' => 'Please sign in to check your report status.', 'items' => [], 'suggestions' => []];
         }
         return [
-            'reply' => 'I could not find claim ticket ' . $trackingNumber . ' in your account.',
+            'reply' => preg_match('/\b(claim|ownership)\b/u', $normalized)
+                ? 'Paste your CL claim ticket number to check its status.'
+                : 'Paste your CF report ticket number to check its status.',
             'items' => [],
-            'suggestions' => ['Check my report status', 'How do I submit a claim?', 'Find a found item'],
+            'suggestions' => [],
         ];
+    }
+
+    // Answer item-availability questions with a boolean only; do not expose item details here.
+    $availabilityMatched = preg_match('/^(?:may|meron|mayroon|is there|are there|do you have)\s+(.+)$/u', $normalized, $availabilityMatch);
+    $availabilityType = null;
+    if ($availabilityMatched !== 1) {
+        $availabilityMatched = preg_match(
+            '/^(?:is|was|are)\s+(?:(?:a|an|the|any|my|our)\s+)?(.+?)\s+(?:reported\s+)?(missing|lost|found|nawala|nawawala|nawawalan|nawalang|nawawalang|nahanap|nahahanap)\b/u',
+            $normalized,
+            $availabilityMatch
+        );
+        if ($availabilityMatched === 1) {
+            $availabilityType = $availabilityMatch[2];
+        }
+    }
+    if ($availabilityMatched === 1) {
+        $queryText = preg_replace(
+            '/\b(a|an|the|any|my|our|na|ba|bang|po|reported|nawala|nawawala|nawawalan|nawalang|nawawalang|lost|missing|misplaced|found|nahanap|nahahanap|surrendered|item|items|report|reports|there|do|you|have|is|are)\b/u',
+            ' ',
+            $availabilityMatch[1]
+        ) ?? '';
+        $terms = array_values(array_unique(array_filter(preg_split('/\s+/u', trim($queryText)) ?: [], static fn (string $term): bool => (function_exists('mb_strlen') ? mb_strlen($term, 'UTF-8') : strlen($term)) >= 3)));
+        if ($terms !== []) {
+            $itemType = in_array($availabilityType, ['found', 'nahanap', 'nahahanap'], true)
+                || preg_match('/\b(found|nahanap|nahahanap|surrendered)\b/u', $normalized)
+                ? 'found'
+                : 'lost';
+            $conditions = [];
+            $parameters = ['item_type' => $itemType];
+            foreach ($terms as $index => $term) {
+                $titlePlaceholder = 'term_title_' . $index;
+                $categoryPlaceholder = 'term_category_' . $index;
+                $descriptionPlaceholder = 'term_description_' . $index;
+                $conditions[] = '(LOWER(i.title) LIKE :' . $titlePlaceholder . ' OR LOWER(i.category) LIKE :' . $categoryPlaceholder . ' OR LOWER(i.description) LIKE :' . $descriptionPlaceholder . ')';
+                $parameters[$titlePlaceholder] = '%' . $term . '%';
+                $parameters[$categoryPlaceholder] = '%' . $term . '%';
+                $parameters[$descriptionPlaceholder] = '%' . $term . '%';
+            }
+            $statement = campus_db()->prepare(
+                "SELECT i.id FROM items i
+                 WHERE i.item_type = :item_type AND i.status = 'published'
+                   AND " . implode(' AND ', $conditions) . '
+                 LIMIT 1'
+            );
+            $statement->execute($parameters);
+            return [
+                'reply' => $statement->fetch() ? 'Yes.' : 'No.',
+                'answer_type' => 'yes_no',
+                'items' => [],
+                'suggestions' => [],
+            ];
+        }
     }
 
     if (preg_match('/\b(claim|ownership|proof)\b/u', $normalized)) {
         return [
-            'reply' => 'Open a found item, choose “Submit claim,” describe why you own it, and provide evidence privately. The School Admin will review the claim.',
+            'reply' => 'Paste your CL claim ticket number to check its status.',
             'items' => [],
-            'suggestions' => ['Find a found item', 'Check my report status', 'How do I report an item?'],
+            'suggestions' => [],
         ];
     }
 
     if (preg_match('/\b(report|lost|submit|nawala)\b/u', $normalized)) {
         return [
-            'reply' => 'Open “Report Items,” choose lost or found, complete the item details, and submit the form. You can track the report from “My reports & claims.”',
+            'reply' => 'Submit the report from Report Items. After you receive its CF ticket number, paste it here to check the status.',
             'items' => [],
-            'suggestions' => ['Find a found item', 'Check my report status', 'How do I submit a claim?'],
-        ];
-    }
-
-    if (preg_match('/\b(found|find|search|browse|saan|where)\b/u', $normalized)) {
-        $database = campus_db();
-        $statement = $database->prepare(
-            "SELECT id, item_type, title, category, description, location
-             FROM items
-             WHERE status = 'published' AND item_type = 'found'
-             ORDER BY created_at DESC, id DESC
-             LIMIT 8"
-        );
-        $statement->execute();
-        $items = [];
-        foreach ($statement->fetchAll() as $item) {
-            $items[] = [
-                'id' => (int) $item['id'],
-                'item_type' => (string) $item['item_type'],
-                'title' => (string) $item['title'],
-                'category' => (string) $item['category'],
-                'description' => (string) $item['description'],
-                'location' => (string) $item['location'],
-            ];
-        }
-        return [
-            'reply' => $items === []
-                ? 'There are no currently published found items.'
-                : 'Here are the latest published found items.',
-            'items' => $items,
-            'suggestions' => ['How do I submit a claim?', 'How do I report an item?', 'Check my report status'],
+            'suggestions' => ['Check my report status'],
         ];
     }
 
     if (preg_match('/\b(status|progress|update|tracking)\b/u', $normalized)) {
-        if (preg_match('/\b((?:CF|CL)-\d{4}-\d{6,})\b/i', strtoupper($message), $codeMatch) && $user !== null) {
-            $trackingNumber = $codeMatch[1];
-            $database = campus_db();
-            $viewerIsAdmin = in_array((string) ($user['role'] ?? ''), ['admin', 'super_admin'], true);
-            if (str_starts_with($trackingNumber, 'CL-')) {
-                $statement = $database->prepare(
-                    'SELECT c.status, i.title
-                     FROM claims c JOIN items i ON i.id = c.item_id
-                     WHERE c.tracking_number = :tracking_number
-                       AND (c.claimant_id = :owner_id OR :viewer_is_admin = 1)'
-                );
-                $statement->execute([
-                    'tracking_number' => $trackingNumber,
-                    'owner_id' => $user['id'],
-                    'viewer_is_admin' => $viewerIsAdmin ? 1 : 0,
-                ]);
-                $claim = $statement->fetch();
-                if ($claim) {
-                    $labels = [
-                        'pending' => 'waiting for School Admin review',
-                        'processing' => 'verified',
-                        'approved' => 'approved',
-                        'ready_for_pickup' => 'ready for pickup',
-                        'rejected' => 'declined',
-                    ];
-                    $status = $labels[(string) $claim['status']] ?? (string) $claim['status'];
-                    return [
-                        'reply' => 'Claim ticket ' . $trackingNumber . ' for “' . $claim['title'] . '” is ' . $status . '.',
-                        'items' => [],
-                        'suggestions' => ['How do I submit a claim?', 'Find a found item', 'Check my report status'],
-                    ];
-                }
-                return [
-                    'reply' => 'I could not find claim ticket ' . $trackingNumber . ' in your account.',
-                    'items' => [],
-                    'suggestions' => ['Check my report status', 'How do I submit a claim?', 'Find a found item'],
-                ];
-            }
-        }
-        $reply = 'Open “My reports & claims” to view report statuses and ownership claims.';
-        if ($user !== null) {
-            $database = campus_db();
-            $statement = $database->prepare(
-                'SELECT item_type, title, status FROM items WHERE reporter_id = :user_id ORDER BY created_at DESC, id DESC LIMIT 5'
-            );
-            $statement->execute(['user_id' => $user['id']]);
-            $reports = $statement->fetchAll();
-            if ($reports) {
-                $labels = ['pending' => 'waiting for review', 'published' => 'published', 'resolved' => 'resolved', 'rejected' => 'not approved'];
-                $parts = [];
-                foreach ($reports as $report) {
-                    $status = $labels[(string) $report['status']] ?? (string) $report['status'];
-                    $parts[] = ($report['title'] ?: 'Untitled item') . ' — ' . $status;
-                }
-                $reply .= ' Your latest reports: ' . implode('; ', $parts) . '.';
-            }
-        }
         return [
-            'reply' => $reply,
+            'reply' => $user === null
+                ? 'Please sign in and paste your CF report ticket number to check its status.'
+                : 'Paste your CF report ticket number to check its status.',
             'items' => [],
-            'suggestions' => ['How do I submit a claim?', 'How do I report an item?', 'Find a found item'],
+            'suggestions' => [],
         ];
     }
 
     return [
-        'reply' => 'I can help with registering, reporting a lost or found item, finding published items, submitting a claim, checking status, and resetting a password.',
+        'reply' => 'I can help with item reports. Paste a CF report ticket number to check its status, or ask whether a specific item has been reported missing.',
         'items' => [],
-        'suggestions' => ['How do I report an item?', 'How do I submit a claim?', 'Find a found item'],
+        'suggestions' => ['Check my report status'],
     ];
 }
