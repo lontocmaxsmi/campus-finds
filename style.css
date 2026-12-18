@@ -7771,3 +7771,25 @@ svg {
     padding: 14px;
   }
 }
+
+.admin-dashboard-body .admin-pagination {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.admin-dashboard-body .admin-pagination .admin-page-button {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-dashboard-body .admin-pagination .admin-page-button:focus-visible {
+  outline: 3px solid rgb(77 128 98 / 35%);
+  outline-offset: 2px;
+}

@@ -90,7 +90,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
               </table>
             </div>
 
-            <div class="report-pagination" id="report-pagination"></div>
+            <nav class="admin-pagination" id="report-pagination" aria-label="Monthly and weekly report pages" hidden></nav>
           </section>
           <footer class="monthly-report-footer">
             <span>Campus Finds · Cavite State University, Cavite City Campus</span>
@@ -127,7 +127,9 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         emptyCell.textContent = "No item reports found for this period.";
         row.append(emptyCell);
         rows.append(row);
-        document.querySelector("#report-pagination").replaceChildren();
+        const pagination = document.querySelector("#report-pagination");
+        pagination.replaceChildren();
+        pagination.hidden = true;
         return;
       }
 
@@ -206,39 +208,33 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         rows.append(row);
       }
 
-        const pagination = document.querySelector("#report-pagination");
-        pagination.replaceChildren();
+      const pagination = document.querySelector("#report-pagination");
+      pagination.replaceChildren();
+      pagination.hidden = totalPages <= 1;
 
-        if (totalPages > 1) {
-          const previousButton = document.createElement("button");
-          previousButton.textContent = "‹";
-          previousButton.disabled = reportCurrentPage === totalPages;
-          previousButton.addEventListener("click", () => {
-            reportCurrentPage++;
+      if (totalPages > 1) {
+        const addPageButton = (label, targetPage, isCurrent = false, ariaLabel = "") => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = isCurrent ? "admin-page-button active" : "admin-page-button";
+          button.textContent = label;
+          if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
+          if (isCurrent) button.setAttribute("aria-current", "page");
+          button.disabled = targetPage === reportCurrentPage;
+          button.addEventListener("click", () => {
+            reportCurrentPage = targetPage;
             renderReportItems(currentReportItems, false);
           });
-          pagination.append(previousButton);
+          pagination.append(button);
+        };
 
-          for (let page = totalPages; page >= 1; page--) {
-            const pageButton = document.createElement("button");
-            pageButton.textContent = page;
-            pageButton.className = page === reportCurrentPage ? "active" : "";
-            pageButton.addEventListener("click", () => {
-              reportCurrentPage = page;
-              renderReportItems(currentReportItems, false);
-            });
-            pagination.append(pageButton);
-          }
-
-          const nextButton = document.createElement("button");
-          nextButton.textContent = "›";
-          nextButton.disabled = reportCurrentPage === 1;
-          nextButton.addEventListener("click", () => {
-            reportCurrentPage--;
-            renderReportItems(currentReportItems, false);
-          });
-          pagination.append(nextButton);
+        addPageButton("‹", Math.min(reportCurrentPage + 1, totalPages), false, "Previous page");
+        for (let page = totalPages; page >= 1; page--) {
+          addPageButton(String(page), page, page === reportCurrentPage, `Page ${page}`);
         }
+
+        addPageButton("›", Math.max(reportCurrentPage - 1, 1), false, "Next page");
+      }
 
     }
     

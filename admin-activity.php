@@ -48,6 +48,7 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
             </table>
           </div>
           <div class="admin-empty-state" id="activity-empty" hidden><strong>No administrator activity found</strong><p>Activity will appear here as administrators use the system.</p></div>
+          <nav class="admin-pagination" id="activity-pagination" aria-label="Administrator activity pages" hidden></nav>
           <span class="admin-count-pill" id="activity-count">Loading…</span>
         </section>
         <footer class="dashboard-footer"><span>Campus Finds · CvSU Cavite City Campus</span><span>Administrator activity records</span></footer>
@@ -60,39 +61,76 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
     const activityFilter = document.querySelector("#activity-filter");
     const activityEmpty = document.querySelector("#activity-empty");
     const activityCount = document.querySelector("#activity-count");
+    const activityPagination = document.querySelector("#activity-pagination");
+    const activityPageSize = 10;
+    let activityEntries = [];
+
+    function renderActivityPage(page = 1) {
+      activityRows.replaceChildren();
+      activityPagination.replaceChildren();
+
+      const pageCount = Math.ceil(activityEntries.length / activityPageSize);
+      const activePage = Math.min(Math.max(page, 1), Math.max(pageCount, 1));
+      const start = Math.max(0, (pageCount - activePage) * activityPageSize);
+
+      for (const activity of activityEntries.slice(start, start + activityPageSize)) {
+        const row = document.createElement("tr");
+        const actor = [activity.actor_first_name, activity.actor_last_name].filter(Boolean).join(" ") || "Deleted account";
+        const target = [activity.target_first_name, activity.target_last_name].filter(Boolean).join(" ");
+        for (const value of [
+          new Date(String(activity.created_at).replace(" ", "T")).toLocaleString(),
+          actor,
+          activity.actor_role === "super_admin" ? "Super Admin" : "School Admin",
+          activity.event_type.replaceAll("_", " "),
+          activity.details,
+          target || "—"
+        ]) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        activityRows.append(row);
+      }
+
+      activityPagination.hidden = pageCount <= 1;
+      if (pageCount > 1) {
+        const addPageButton = (label, targetPage, isCurrent = false, ariaLabel = "") => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = isCurrent ? "admin-page-button active" : "admin-page-button";
+          button.textContent = label;
+          if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
+          if (isCurrent) button.setAttribute("aria-current", "page");
+          button.disabled = targetPage === activePage;
+          button.addEventListener("click", () => renderActivityPage(targetPage));
+          activityPagination.append(button);
+        };
+
+        addPageButton("‹", Math.min(activePage + 1, pageCount), false, "Previous page");
+        for (let pageNumber = pageCount; pageNumber >= 1; pageNumber -= 1) {
+          addPageButton(String(pageNumber), pageNumber, pageNumber === activePage, `Page ${pageNumber}`);
+        }
+        addPageButton("›", Math.max(activePage - 1, 1), false, "Next page");
+      }
+    }
 
     async function loadActivity() {
       try {
         const response = await fetch(`api.php?action=admin-activity&role=${encodeURIComponent(activityFilter.value)}`, { credentials: "same-origin" });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Could not load administrator activity.");
-        activityRows.replaceChildren();
-        for (const activity of result.activity) {
-          const row = document.createElement("tr");
-          const actor = [activity.actor_first_name, activity.actor_last_name].filter(Boolean).join(" ") || "Deleted account";
-          const target = [activity.target_first_name, activity.target_last_name].filter(Boolean).join(" ");
-          for (const value of [
-            new Date(String(activity.created_at).replace(" ", "T")).toLocaleString(),
-            actor,
-            activity.actor_role === "super_admin" ? "Super Admin" : "School Admin",
-            activity.event_type.replaceAll("_", " "),
-            activity.details,
-            target || "—"
-          ]) {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.append(cell);
-          }
-          activityRows.append(row);
-        }
-        activityEmpty.hidden = result.activity.length > 0;
-        activityCount.textContent = `${result.activity.length} record${result.activity.length === 1 ? "" : "s"}`;
+        activityEntries = result.activity;
+        activityEmpty.hidden = activityEntries.length > 0;
+        activityCount.textContent = `${activityEntries.length} record${activityEntries.length === 1 ? "" : "s"}`;
+        renderActivityPage(Math.ceil(activityEntries.length / activityPageSize) || 1);
         activityError.hidden = true;
       } catch (error) {
         console.error("Unable to load administrator activity.", error);
         activityError.textContent = error.message || "Could not load administrator activity.";
         activityError.hidden = false;
         activityCount.textContent = "Unavailable";
+        activityPagination.replaceChildren();
+        activityPagination.hidden = true;
       }
     }
 
