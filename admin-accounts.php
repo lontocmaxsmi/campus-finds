@@ -44,30 +44,55 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
             <button class="submit-button" type="submit" id="create-admin-submit">Create Admin account</button>
           </form>
         </section>
-        <section class="admin-panel" aria-labelledby="accounts-heading">
+        <section class="admin-panel" aria-labelledby="member-accounts-heading">
           <div class="admin-panel-heading">
             <div>
-              <h2 id="accounts-heading">Campus accounts</h2>
-              <p>Super Admin accounts are protected and cannot be changed here.</p>
+              <h2 id="member-accounts-heading">Student &amp; staff accounts</h2>
+              <p>Manage student and staff account access separately from administrator accounts.</p>
             </div>
-            <span class="admin-count-pill" id="account-count">Loading…</span>
+            <span class="admin-count-pill" id="member-account-count">Loading…</span>
           </div>
           <p class="account-role-notice" id="account-role-notice" role="status" hidden></p>
           <label class="admin-search">
             <span aria-hidden="true">⌕</span>
-            <span class="sr-only">Search accounts</span>
-            <input id="account-search" type="search" placeholder="Search name, email, or student number">
+            <span class="sr-only">Search student and staff accounts</span>
+            <input id="member-account-search" type="search" placeholder="Search name, email, or student number">
           </label>
           <div class="admin-table-wrap">
             <table class="admin-table">
               <thead><tr><th>Name</th><th>Email</th><th>Student number</th><th>Program</th><th>Account role</th><th>Created</th></tr></thead>
-              <tbody id="account-rows"></tbody>
+              <tbody id="member-account-rows"></tbody>
             </table>
           </div>
-          <div class="admin-empty-state" id="account-empty" hidden>
+          <div class="admin-empty-state" id="member-account-empty" hidden>
             <span aria-hidden="true">♙</span>
-            <strong>No accounts found</strong>
-            <p>Try changing your search or register a student account for an administrator to assign a role.</p>
+            <strong>No student or staff accounts found</strong>
+            <p>Try changing your search or register a student account.</p>
+          </div>
+        </section>
+        <section class="admin-panel" aria-labelledby="admin-accounts-heading">
+          <div class="admin-panel-heading">
+            <div>
+              <h2 id="admin-accounts-heading">Administrator accounts</h2>
+              <p>Super Admin accounts are protected and cannot be changed here.</p>
+            </div>
+            <span class="admin-count-pill" id="admin-account-count">Loading…</span>
+          </div>
+          <label class="admin-search">
+            <span aria-hidden="true">⌕</span>
+            <span class="sr-only">Search administrator accounts</span>
+            <input id="admin-account-search" type="search" placeholder="Search name, email, or student number">
+          </label>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Name</th><th>Email</th><th>Student number</th><th>Program</th><th>Account role</th><th>Created</th></tr></thead>
+              <tbody id="admin-account-rows"></tbody>
+            </table>
+          </div>
+          <div class="admin-empty-state" id="admin-account-empty" hidden>
+            <span aria-hidden="true">♙</span>
+            <strong>No administrator accounts found</strong>
+            <p>Create a School Admin account above or try changing your search.</p>
           </div>
         </section>
         <footer class="dashboard-footer">
@@ -80,14 +105,27 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
   <script>
     const csrfToken = <?= json_encode($csrfToken) ?>;
     const currentUserId = <?= json_encode((int) $currentUser['id']) ?>;
-    const accountRows = document.querySelector("#account-rows");
-    const accountEmpty = document.querySelector("#account-empty");
-    const searchInput = document.querySelector("#account-search");
     const errorMessage = document.querySelector("#accounts-error");
     const roleNotice = document.querySelector("#account-role-notice");
     const accountNotice = document.querySelector("#account-notice");
     const createAdminForm = document.querySelector("#create-admin-form");
     const createAdminButton = document.querySelector("#create-admin-submit");
+    const accountGroups = [
+      {
+        roles: ["student", "staff"],
+        searchInput: document.querySelector("#member-account-search"),
+        rows: document.querySelector("#member-account-rows"),
+        empty: document.querySelector("#member-account-empty"),
+        count: document.querySelector("#member-account-count")
+      },
+      {
+        roles: ["admin", "super_admin"],
+        searchInput: document.querySelector("#admin-account-search"),
+        rows: document.querySelector("#admin-account-rows"),
+        empty: document.querySelector("#admin-account-empty"),
+        count: document.querySelector("#admin-account-count")
+      }
+    ];
     let accounts = [];
 
     async function updateAccountRole(userId, role) {
@@ -103,77 +141,80 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
     }
 
     function renderAccounts() {
-      const query = searchInput.value.trim().toLowerCase();
-      const filtered = accounts.filter((account) =>
-        [account.first_name, account.last_name, account.email, account.student_number, account.program, account.role]
-          .some((value) => String(value || "").toLowerCase().includes(query))
-      );
-      accountRows.replaceChildren();
-      for (const account of filtered) {
-        const row = document.createElement("tr");
-        const values = [
-          `${account.first_name} ${account.last_name}`,
-          account.email,
-          account.student_number || "—",
-          account.program || "—"
-        ];
-        for (const value of values) {
-          const cell = document.createElement("td");
-          cell.textContent = value;
-          row.append(cell);
-        }
-        const roleCell = document.createElement("td");
-        const roleSelect = document.createElement("select");
-        roleSelect.className = "account-role-select";
-        roleSelect.setAttribute("aria-label", `Account role for ${account.first_name} ${account.last_name}`);
-        const roleOptions = [["student", "Student"], ["staff", "Staff"], ["admin", "School Admin"]];
-        if (account.role === "super_admin") roleOptions.push(["super_admin", "Super Admin"]);
-        for (const [value, label] of roleOptions) {
-          const option = document.createElement("option");
-          option.value = value;
-          option.textContent = label;
-          option.selected = account.role === value;
-          roleSelect.append(option);
-        }
-        const isCurrentUser = Number(account.id) === currentUserId;
-        const isSuperAdmin = account.role === "super_admin";
-        roleSelect.disabled = isCurrentUser || isSuperAdmin;
-        if (isCurrentUser) roleSelect.title = "You cannot change your own account role.";
-        if (isSuperAdmin) roleSelect.title = "Super Admin accounts cannot be changed here.";
-        roleSelect.addEventListener("change", async () => {
-          const nextRole = roleSelect.value;
-          const previousRole = account.role;
-          const roleLabel = { student: "Student", staff: "Staff", admin: "School Admin" }[nextRole];
-          if (!window.confirm(`Change ${account.first_name} ${account.last_name}'s role to ${roleLabel}?`)) {
-            roleSelect.value = previousRole;
-            return;
+      for (const group of accountGroups) {
+        const query = group.searchInput.value.trim().toLowerCase();
+        const filtered = accounts.filter((account) =>
+          group.roles.includes(account.role)
+          && [account.first_name, account.last_name, account.email, account.student_number, account.program, account.role]
+            .some((value) => String(value || "").toLowerCase().includes(query))
+        );
+        group.rows.replaceChildren();
+        for (const account of filtered) {
+          const row = document.createElement("tr");
+          const values = [
+            `${account.first_name} ${account.last_name}`,
+            account.email,
+            account.student_number || "—",
+            account.program || "—"
+          ];
+          for (const value of values) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
           }
-          roleSelect.disabled = true;
-          errorMessage.hidden = true;
-          roleNotice.hidden = true;
-          try {
-            await updateAccountRole(account.id, nextRole);
-            account.role = nextRole;
-            roleNotice.textContent = `${account.first_name} ${account.last_name}'s role was updated to ${roleLabel}.`;
-            roleNotice.hidden = false;
-            renderAccounts();
-          } catch (error) {
-            console.error("Unable to update Campus Finds account role.", error);
-            roleSelect.value = previousRole;
-            roleSelect.disabled = isCurrentUser;
-            errorMessage.textContent = error.message || "Could not update this account role.";
-            errorMessage.hidden = false;
+          const roleCell = document.createElement("td");
+          const roleSelect = document.createElement("select");
+          roleSelect.className = "account-role-select";
+          roleSelect.setAttribute("aria-label", `Account role for ${account.first_name} ${account.last_name}`);
+          const roleOptions = [["student", "Student"], ["staff", "Staff"], ["admin", "School Admin"]];
+          if (account.role === "super_admin") roleOptions.push(["super_admin", "Super Admin"]);
+          for (const [value, label] of roleOptions) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            option.selected = account.role === value;
+            roleSelect.append(option);
           }
-        });
-        roleCell.append(roleSelect);
-        row.append(roleCell);
-        const createdCell = document.createElement("td");
-        createdCell.textContent = account.created_at;
-        row.append(createdCell);
-        accountRows.append(row);
+          const isCurrentUser = Number(account.id) === currentUserId;
+          const isSuperAdmin = account.role === "super_admin";
+          roleSelect.disabled = isCurrentUser || isSuperAdmin;
+          if (isCurrentUser) roleSelect.title = "You cannot change your own account role.";
+          if (isSuperAdmin) roleSelect.title = "Super Admin accounts cannot be changed here.";
+          roleSelect.addEventListener("change", async () => {
+            const nextRole = roleSelect.value;
+            const previousRole = account.role;
+            const roleLabel = { student: "Student", staff: "Staff", admin: "School Admin" }[nextRole];
+            if (!window.confirm(`Change ${account.first_name} ${account.last_name}'s role to ${roleLabel}?`)) {
+              roleSelect.value = previousRole;
+              return;
+            }
+            roleSelect.disabled = true;
+            errorMessage.hidden = true;
+            roleNotice.hidden = true;
+            try {
+              await updateAccountRole(account.id, nextRole);
+              account.role = nextRole;
+              roleNotice.textContent = `${account.first_name} ${account.last_name}'s role was updated to ${roleLabel}.`;
+              roleNotice.hidden = false;
+              renderAccounts();
+            } catch (error) {
+              console.error("Unable to update Campus Finds account role.", error);
+              roleSelect.value = previousRole;
+              roleSelect.disabled = isCurrentUser;
+              errorMessage.textContent = error.message || "Could not update this account role.";
+              errorMessage.hidden = false;
+            }
+          });
+          roleCell.append(roleSelect);
+          row.append(roleCell);
+          const createdCell = document.createElement("td");
+          createdCell.textContent = account.created_at;
+          row.append(createdCell);
+          group.rows.append(row);
+        }
+        group.empty.hidden = filtered.length !== 0;
+        group.count.textContent = `${filtered.length} shown`;
       }
-      accountEmpty.hidden = filtered.length !== 0;
-      document.querySelector("#account-count").textContent = `${filtered.length} shown`;
     }
 
     async function loadAccounts() {
@@ -188,11 +229,11 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
         console.error("Unable to load registered Campus Finds accounts.", error);
         errorMessage.textContent = error.message;
         errorMessage.hidden = false;
-        document.querySelector("#account-count").textContent = "Unavailable";
+        for (const group of accountGroups) group.count.textContent = "Unavailable";
       }
     }
 
-    searchInput.addEventListener("input", renderAccounts);
+    for (const group of accountGroups) group.searchInput.addEventListener("input", renderAccounts);
     createAdminForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       errorMessage.hidden = true;

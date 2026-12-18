@@ -28,14 +28,11 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'admin-shell.php';
             <h1><?= $isSuperAdmin ? 'Access, activity, and accountability' : 'School Admin dashboard' ?></h1>
             <p class="dashboard-subtitle">A clearer view of administrator activity and the campus workflow that needs attention.</p>
           </div>
-          <div class="dashboard-heading-actions admin-command-actions">
-            <a class="action-link" href="admin-dashboard.php">Back to overview</a>
-            <?php if ($isSuperAdmin): ?>
+          <?php if ($isSuperAdmin): ?>
+            <div class="dashboard-heading-actions admin-command-actions">
               <a class="action-link primary" href="admin-accounts.php">Manage accounts</a>
-            <?php else: ?>
-              <a class="action-link primary" href="admin-claims.php">Review claims</a>
-            <?php endif; ?>
-          </div>
+            </div>
+          <?php endif; ?>
         </div>
 
         <section class="admin-command-hero" aria-labelledby="admin-command-hero-heading">
