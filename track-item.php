@@ -56,7 +56,7 @@ if ($isAdmin) {
               <label for="tracking-number-input">Enter tracking number</label>
               <input id="tracking-number-input" name="trackingNumber" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="CF-2026-000001" value="<?= htmlspecialchars($initialTracking, ENT_QUOTES, 'UTF-8') ?>" aria-describedby="tracking-input-hint" required>
               <button class="submit-button" type="submit"><span>Find ticket</span><span aria-hidden="true">→</span></button>
-              <p class="tracking-input-hint" id="tracking-input-hint">Format: CF-2026-000001. Enter the complete code.</p>
+              <p class="tracking-input-hint" id="tracking-input-hint">Dashes are added automatically. Example: CL-2026-000001.</p>
             </form>
             <p class="tracking-message" id="tracking-message" role="status" aria-live="polite"></p>
           </div>
@@ -120,6 +120,15 @@ if ($isAdmin) {
       return Number.isNaN(date.getTime())
         ? String(value || "")
         : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+    }
+
+    function formatTrackingNumber(value) {
+      const compact = String(value).toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const prefix = compact.slice(0, 2).replace(/[^A-Z]/g, "");
+      const digits = compact.slice(2).replace(/\D/g, "");
+      const year = digits.slice(0, 4);
+      const serial = digits.slice(4);
+      return `${prefix}${prefix.length === 2 ? "-" : ""}${year}${year.length === 4 ? "-" : ""}${serial}`;
     }
 
     function addMeta(label, value) {
@@ -215,8 +224,39 @@ if ($isAdmin) {
       }
     }
 
+    input.addEventListener("keydown", (event) => {
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      if (start !== end) return;
+
+      let deleteIndex = -1;
+      if (event.key === "Backspace" && start > 0 && input.value[start - 1] === "-") {
+        deleteIndex = start - 2;
+      } else if (event.key === "Delete" && input.value[start] === "-") {
+        deleteIndex = start + 1;
+      }
+      if (deleteIndex < 0 || deleteIndex >= input.value.length) return;
+
+      event.preventDefault();
+      input.value = input.value.slice(0, deleteIndex) + input.value.slice(deleteIndex + 1);
+      input.setSelectionRange(deleteIndex, deleteIndex);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
     input.addEventListener("input", () => {
-      input.value = input.value.toUpperCase().replace(/\s+/g, "");
+      const previousValue = input.value;
+      const cursorPosition = input.selectionStart ?? previousValue.length;
+      const charactersBeforeCursor = previousValue.slice(0, cursorPosition).replace(/[^A-Z0-9]/gi, "").length;
+      input.value = formatTrackingNumber(previousValue);
+
+      let nextCursorPosition = 0;
+      let charactersPlaced = 0;
+      while (nextCursorPosition < input.value.length && charactersPlaced < charactersBeforeCursor) {
+        if (/[A-Z0-9]/i.test(input.value[nextCursorPosition])) charactersPlaced++;
+        nextCursorPosition++;
+      }
+      while (input.value[nextCursorPosition] === "-") nextCursorPosition++;
+      input.setSelectionRange(nextCursorPosition, nextCursorPosition);
     });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
