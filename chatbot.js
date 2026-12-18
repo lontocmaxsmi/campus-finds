@@ -96,7 +96,26 @@
         appendMessage(result.reply || "I do not have an answer for that yet.");
         if (result.answer_type === "yes_no") {
           suggestions.replaceChildren();
-          suggestions.hidden = true;
+          if (result.follow_up) {
+            appendMessage(result.follow_up);
+            const openReport = document.createElement("button");
+            openReport.type = "button";
+            openReport.textContent = "Yes, open Report Items";
+            openReport.addEventListener("click", () => {
+              window.location.href = "report-item.php";
+            });
+            const decline = document.createElement("button");
+            decline.type = "button";
+            decline.textContent = "No, thanks";
+            decline.addEventListener("click", () => {
+              suggestions.replaceChildren();
+              suggestions.hidden = true;
+            });
+            suggestions.append(openReport, decline);
+            suggestions.hidden = false;
+          } else {
+            suggestions.hidden = true;
+          }
         } else if (Array.isArray(result.suggestions) && result.suggestions.length) {
           suggestions.hidden = false;
           suggestions.replaceChildren();

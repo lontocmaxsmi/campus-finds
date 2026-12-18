@@ -141,6 +141,7 @@ function campus_chatbot_reply(string $message, ?array $user): array
             return [
                 'reply' => $statement->fetch() ? 'Yes.' : 'No.',
                 'answer_type' => 'yes_no',
+                'follow_up' => 'Would you like to submit a report?',
                 'items' => [],
                 'suggestions' => [],
             ];
